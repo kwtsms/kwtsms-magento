@@ -76,6 +76,9 @@ jobs:
 
       - name: Create the Magento project
         run: |
+          # 2026-12-06 10:59 +03: Composer 2.9 blocks Magento core deps that have advisories (web-token/jwt-framework); this
+          # throwaway CI install still needs them. Test env only, never a shipped setting. Repo sweep #676.
+          composer config --global audit.block-insecure false
           composer create-project --no-interaction --no-progress --repository-url=https://repo.magento.com/ \
             "magento/project-community-edition=${{ matrix.magento }}" magento
 
