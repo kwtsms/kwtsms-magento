@@ -21,7 +21,8 @@
         <column xsi:type="varchar" name="status" nullable="false" length="20" default="pending" comment="sent|failed|queued|test|skipped"/>
         <column xsi:type="text" name="api_response" nullable="true" comment="Full JSON API response"/>
         <column xsi:type="varchar" name="msg_id" nullable="true" length="64" comment="kwtSMS message ID"/>
-        <column xsi:type="int" name="points_charged" unsigned="true" nullable="false" default="0" comment="Credits used"/>
+        <!-- 2026-12-03 22:00 +03: decimal(12,4), decimal credits (#2172); declarative schema alters old installs on setup:upgrade -->
+        <column xsi:type="decimal" name="points_charged" scale="4" precision="12" unsigned="false" nullable="false" default="0" comment="Credits used"/>
         <column xsi:type="varchar" name="error_code" nullable="true" length="255" comment="Error message if failed"/>
         <column xsi:type="varchar" name="related_entity_id" nullable="true" length="50" comment="Order ID, customer ID, etc."/>
         <column xsi:type="varchar" name="related_entity_type" nullable="true" length="30" comment="order|customer|shipment|etc."/>

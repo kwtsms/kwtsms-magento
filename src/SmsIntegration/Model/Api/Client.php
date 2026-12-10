@@ -152,7 +152,8 @@ class Client
 
                 if (isset($response['result']) && $response['result'] === 'OK') {
                     $aggregated['numbers'] += (int) ($response['numbers'] ?? count($chunk));
-                    $aggregated['points-charged'] += (int) ($response['points-charged'] ?? 0);
+                    // 2026-12-03 22:00 +03: float, the API may return decimal credits (#2172)
+                    $aggregated['points-charged'] += (float) ($response['points-charged'] ?? 0);
                     $aggregated['balance-after'] = $response['balance-after'] ?? $aggregated['balance-after'];
                     if (isset($response['msg-id'])) {
                         $aggregated['msg-ids'][] = $response['msg-id'];

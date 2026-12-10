@@ -3,6 +3,10 @@
  * SMS Template Edit Form Template.
  *
  * @var \KwtSms\SmsIntegration\Block\Adminhtml\Template\Edit $block
+ *
+ * 2026-12-06 10:03 +03: colours are CSS variables (--kwtsms-*) with the old light literal as fallback, #2225.
+ *   Magento 2.4 admin (Magento/backend theme) has no dark mode that I could find in magento/magento2 2.4-develop, so no
+ *   OS-dark block: the fallbacks give today's light look. A third-party dark admin theme can set the variables.
  */
 $template = $block->getTemplate();
 if ($template === null) {
@@ -55,11 +59,11 @@ $formKey = $block->escapeHtml($block->getFormKey());
             </div>
             <div class="admin__page-section-content">
                 <?php if (!empty($placeholders)): ?>
-                <div style="margin-bottom: 15px; padding: 10px; background: #f0f7ff; border: 1px solid #c5d9ed; border-radius: 4px;">
+                <div style="margin-bottom: 15px; padding: 10px; background: var(--kwtsms-info-bg, #f0f7ff); border: 1px solid var(--kwtsms-info-border, #c5d9ed); border-radius: 4px;">
                     <strong><?= $block->escapeHtml(__('Available Placeholders:')) ?></strong>
                     <div style="margin-top: 5px;">
                         <?php foreach ($placeholders as $placeholder): ?>
-                            <code style="display: inline-block; margin: 2px 4px; padding: 2px 6px; background: #fff; border: 1px solid #ddd; border-radius: 3px; cursor: pointer;"
+                            <code style="display: inline-block; margin: 2px 4px; padding: 2px 6px; background: var(--kwtsms-code-bg, #fff); border: 1px solid var(--kwtsms-code-border, #ddd); border-radius: 3px; cursor: pointer;"
                                   class="kwtsms-placeholder" title="<?= $block->escapeHtmlAttr(__('Click to copy')) ?>">
                                 <?= $block->escapeHtml($placeholder) ?>
                             </code>

@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- Error code ERR037 (HTTPS required).
+- Arabic: Sender ID wording matches the kwtSMS portal.
+- Admin page colours are CSS variables (--kwtsms-*) with the old light colours as fallback; a dark admin theme can set them. <!-- 2026-12-06 10:03 +03: #2225 -->
+
+### Fixed
+
+- Decimal credit values from the kwtSMS API are kept (balance, credits charged, SMS log); before, a balance of 44.5 was saved as 44. Run setup:upgrade after the update to change the log column.
+
 ## [1.1.2] - 2026-11-12
 
 - Bug fixes.

@@ -46,6 +46,8 @@ class ErrorCodes
         'ERR031' => 'Bad language detected, send rejected',
         'ERR032' => 'Spam message detected, send rejected',
         'ERR033' => 'No active coverage on your account, contact us to add one',
+        // 2026-12-10 10:21 +03: ERR037 added (live 2027-01-01), #466
+        'ERR037' => 'HTTPS required. Use https://www.kwtsms.com/API/ (HTTPS). Plain http is refused from 2027-01-01.',
     ];
 
     /**

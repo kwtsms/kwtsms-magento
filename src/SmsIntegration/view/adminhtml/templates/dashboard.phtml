@@ -3,6 +3,10 @@
  * kwtSMS Dashboard Template.
  *
  * @var \KwtSms\SmsIntegration\Block\Adminhtml\Dashboard $block
+ *
+ * 2026-12-06 10:03 +03: colours are CSS variables (--kwtsms-*) with the old light literal as fallback, #2225.
+ *   Magento 2.4 admin (Magento/backend theme) has no dark mode that I could find in magento/magento2 2.4-develop, so no
+ *   OS-dark block: the fallbacks give today's light look. A third-party dark admin theme can set the variables.
  */
 $isEnabled = $block->isEnabled();
 $isTestMode = $block->isTestMode();
@@ -29,9 +33,9 @@ $syncUrl = $block->escapeUrl($block->getSyncUrl());
                         <th><?= $block->escapeHtml(__('Module Status')) ?></th>
                         <td>
                             <?php if ($isEnabled): ?>
-                                <span style="color: #006400; font-weight: bold;">&#9679; <?= $block->escapeHtml(__('Enabled')) ?></span>
+                                <span style="color: var(--kwtsms-ok, #006400); font-weight: bold;">&#9679; <?= $block->escapeHtml(__('Enabled')) ?></span>
                             <?php else: ?>
-                                <span style="color: #8b0000; font-weight: bold;">&#9679; <?= $block->escapeHtml(__('Disabled')) ?></span>
+                                <span style="color: var(--kwtsms-danger, #8b0000); font-weight: bold;">&#9679; <?= $block->escapeHtml(__('Disabled')) ?></span>
                             <?php endif; ?>
                         </td>
                     </tr>
@@ -39,12 +43,12 @@ $syncUrl = $block->escapeUrl($block->getSyncUrl());
                         <th><?= $block->escapeHtml(__('Test Mode')) ?></th>
                         <td>
                             <?php if ($isTestMode): ?>
-                                <span style="color: #b8860b; font-weight: bold;"><?= $block->escapeHtml(__('ON')) ?></span>
-                                <span style="color: #666; font-size: 0.9em;">
+                                <span style="color: var(--kwtsms-warn, #b8860b); font-weight: bold;"><?= $block->escapeHtml(__('ON')) ?></span>
+                                <span style="color: var(--kwtsms-muted, #666); font-size: 0.9em;">
                                     (<?= $block->escapeHtml(__('SMS messages will not be delivered')) ?>)
                                 </span>
                             <?php else: ?>
-                                <span style="color: #006400;"><?= $block->escapeHtml(__('OFF')) ?></span>
+                                <span style="color: var(--kwtsms-ok, #006400);"><?= $block->escapeHtml(__('OFF')) ?></span>
                             <?php endif; ?>
                         </td>
                     </tr>
@@ -69,7 +73,7 @@ $syncUrl = $block->escapeUrl($block->getSyncUrl());
                         <th><?= $block->escapeHtml(__('Available Sender IDs')) ?></th>
                         <td>
                             <?php foreach ($senderIds as $sid): ?>
-                                <span style="display: inline-block; margin-right: 8px; padding: 2px 8px; background: #f0f0f0; border-radius: 3px;">
+                                <span style="display: inline-block; margin-right: 8px; padding: 2px 8px; background: var(--kwtsms-chip-bg, #f0f0f0); border-radius: 3px;">
                                     <?= $block->escapeHtml((string) $sid) ?>
                                 </span>
                             <?php endforeach; ?>
@@ -105,27 +109,27 @@ $syncUrl = $block->escapeUrl($block->getSyncUrl());
         </div>
         <div class="admin__page-section-content">
             <div style="display: flex; gap: 30px; flex-wrap: wrap;">
-                <div style="text-align: center; min-width: 120px; padding: 15px; background: #f8f8f8; border-radius: 4px;">
-                    <div style="font-size: 2em; font-weight: bold; color: #006400;">
+                <div style="text-align: center; min-width: 120px; padding: 15px; background: var(--kwtsms-tile-bg, #f8f8f8); border-radius: 4px;">
+                    <div style="font-size: 2em; font-weight: bold; color: var(--kwtsms-ok, #006400);">
                         <?= (int) $totalSent ?>
                     </div>
-                    <div style="color: #666; margin-top: 5px;">
+                    <div style="color: var(--kwtsms-muted, #666); margin-top: 5px;">
                         <?= $block->escapeHtml(__('Total Sent')) ?>
                     </div>
                 </div>
-                <div style="text-align: center; min-width: 120px; padding: 15px; background: #f8f8f8; border-radius: 4px;">
-                    <div style="font-size: 2em; font-weight: bold; color: #8b0000;">
+                <div style="text-align: center; min-width: 120px; padding: 15px; background: var(--kwtsms-tile-bg, #f8f8f8); border-radius: 4px;">
+                    <div style="font-size: 2em; font-weight: bold; color: var(--kwtsms-danger, #8b0000);">
                         <?= (int) $totalFailed ?>
                     </div>
-                    <div style="color: #666; margin-top: 5px;">
+                    <div style="color: var(--kwtsms-muted, #666); margin-top: 5px;">
                         <?= $block->escapeHtml(__('Total Failed')) ?>
                     </div>
                 </div>
-                <div style="text-align: center; min-width: 120px; padding: 15px; background: #f8f8f8; border-radius: 4px;">
-                    <div style="font-size: 2em; font-weight: bold; color: #333;">
+                <div style="text-align: center; min-width: 120px; padding: 15px; background: var(--kwtsms-tile-bg, #f8f8f8); border-radius: 4px;">
+                    <div style="font-size: 2em; font-weight: bold; color: var(--kwtsms-text, #333);">
                         <?= (int) $todaySent ?>
                     </div>
-                    <div style="color: #666; margin-top: 5px;">
+                    <div style="color: var(--kwtsms-muted, #666); margin-top: 5px;">
                         <?= $block->escapeHtml(__('Sent Today')) ?>
                     </div>
                 </div>
@@ -141,7 +145,7 @@ require(['jquery'], function($) {
         var result = $('#kwtsms-action-result');
 
         btn.prop('disabled', true);
-        result.text('Processing...').css('color', '#333');
+        result.text('Processing...').css('color', 'var(--kwtsms-text, #333)');
 
         $.ajax({
             url: url,
@@ -150,16 +154,16 @@ require(['jquery'], function($) {
             data: { form_key: window.FORM_KEY },
             success: function(response) {
                 if (response.success) {
-                    result.text(response.message || 'Success!').css('color', 'green');
+                    result.text(response.message || 'Success!').css('color', 'var(--kwtsms-ok, green)');
                     if (response.balance) {
                         result.text(result.text() + ' Balance: ' + response.balance);
                     }
                 } else {
-                    result.text(response.message || 'Failed.').css('color', 'red');
+                    result.text(response.message || 'Failed.').css('color', 'var(--kwtsms-danger, red)');
                 }
             },
             error: function() {
-                result.text('Request failed. Check your network and try again.').css('color', 'red');
+                result.text('Request failed. Check your network and try again.').css('color', 'var(--kwtsms-danger, red)');
             },
             complete: function() {
                 btn.prop('disabled', false);

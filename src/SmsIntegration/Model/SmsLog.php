@@ -141,16 +141,17 @@ class SmsLog extends AbstractModel implements SmsLogInterface
 
     /**
      * @inheritdoc
+     * 2026-12-03 22:00 +03: float, the API may return decimal credits (#2172)
      */
-    public function getPointsCharged(): int
+    public function getPointsCharged(): float
     {
-        return (int) $this->getData(self::POINTS_CHARGED);
+        return (float) $this->getData(self::POINTS_CHARGED);
     }
 
     /**
      * @inheritdoc
      */
-    public function setPointsCharged(int $pointsCharged): SmsLogInterface
+    public function setPointsCharged(float $pointsCharged): SmsLogInterface
     {
         return $this->setData(self::POINTS_CHARGED, $pointsCharged);
     }

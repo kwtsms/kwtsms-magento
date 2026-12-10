@@ -55,6 +55,7 @@ class TestConnection extends Field
      */
     protected function _getElementHtml(AbstractElement $element): string
     {
+        // 2026-12-06 10:03 +03: result colours use --kwtsms-* variables with the old literals as fallback, #2225.
         $ajaxUrl = $this->escapeJs($this->escapeUrl($this->getAjaxUrl()));
 
         return <<<HTML
@@ -69,7 +70,7 @@ require(['jquery'], function($) {
         var resultSpan = $('#kwtsms_test_connection_result');
 
         button.prop('disabled', true);
-        resultSpan.text('Logging in...').css('color', '#333');
+        resultSpan.text('Logging in...').css('color', 'var(--kwtsms-text, #333)');
 
         $.ajax({
             url: '{$ajaxUrl}',
@@ -80,13 +81,13 @@ require(['jquery'], function($) {
             },
             success: function(response) {
                 if (response.success) {
-                    resultSpan.text('Logged in! Balance: ' + response.balance).css('color', 'green');
+                    resultSpan.text('Logged in! Balance: ' + response.balance).css('color', 'var(--kwtsms-ok, green)');
                 } else {
-                    resultSpan.text(response.message || 'Login failed.').css('color', 'red');
+                    resultSpan.text(response.message || 'Login failed.').css('color', 'var(--kwtsms-danger, red)');
                 }
             },
             error: function() {
-                resultSpan.text('Request failed. Check your network and try again.').css('color', 'red');
+                resultSpan.text('Request failed. Check your network and try again.').css('color', 'var(--kwtsms-danger, red)');
             },
             complete: function() {
                 button.prop('disabled', false);
