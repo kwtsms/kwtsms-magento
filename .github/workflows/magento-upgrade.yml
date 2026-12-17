@@ -1,0 +1,131 @@
+# Upgrade test: installs Magento 2.4.9 with the module as released on main, saves settings and SMS log rows, then
+# replaces the module with this branch's code and runs setup:upgrade. Checks that the declarative schema changes
+# points_charged to decimal(12,4), that settings and old rows are kept, and that a decimal credit value (2.5) is
+# stored and read back through the module's repository. Nothing is sent; no kwtSMS login is used.
+name: Magento upgrade
+
+# Runs on pull requests that change the database schema, and by hand.
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - src/SmsIntegration/etc/db_schema.xml
+      - src/SmsIntegration/etc/db_schema_whitelist.json
+      - .github/workflows/magento-upgrade.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  upgrade:
+    name: Upgrade from main / Magento 2.4.9 / PHP 8.4
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    services:
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_ROOT_PASSWORD: ci
+          MYSQL_DATABASE: magento
+        ports: ["3306:3306"]
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -pci" --health-interval=5s --health-retries=30
+      opensearch:
+        image: opensearchproject/opensearch:2.19.1
+        env:
+          discovery.type: single-node
+          DISABLE_SECURITY_PLUGIN: "true"
+          DISABLE_INSTALL_DEMO_CONFIG: "true"
+          OPENSEARCH_JAVA_OPTS: -Xms512m -Xmx512m
+        ports: ["9200:9200"]
+        options: >-
+          --health-cmd="curl -s http://localhost:9200/_cluster/health" --health-interval=10s --health-retries=30
+    env:
+      COMPOSER_AUTH: >-
+        {"http-basic":{"repo.magento.com":{"username":"${{ secrets.MAGENTO_PUBLIC_KEY }}","password":"${{ secrets.MAGENTO_PRIVATE_KEY }}"}}}
+      SQL: mysql -h 127.0.0.1 -uroot -pci magento
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 0
+
+      - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # v2
+        with:
+          php-version: "8.4"
+          extensions: bcmath, ctype, curl, dom, fileinfo, gd, hash, iconv, intl, mbstring, openssl, pdo_mysql, simplexml, soap, sockets, sodium, xsl, zip, ftp
+          ini-values: memory_limit=-1
+          tools: composer:v2
+
+      - name: Released module from main
+        run: |
+          git worktree add "$RUNNER_TEMP/released" origin/main
+          mkdir -p "$RUNNER_TEMP/mod"
+          cp -r "$RUNNER_TEMP/released/src/SmsIntegration" "$RUNNER_TEMP/mod/SmsIntegration"
+
+      - name: Create the Magento project
+        run: |
+          composer create-project --no-interaction --no-progress --repository-url=https://repo.magento.com/ \
+            "magento/project-community-edition=2.4.9" magento
+
+      - name: Require the released module (symlinked path repository)
+        working-directory: magento
+        run: |
+          composer config repositories.kwtsms "{\"type\":\"path\",\"url\":\"$RUNNER_TEMP/mod/SmsIntegration\",\"options\":{\"symlink\":true}}"
+          composer require --no-interaction --no-progress "kwtsms/module-sms-integration:*"
+          test -L vendor/kwtsms/module-sms-integration
+
+      - name: setup:install with the released module
+        working-directory: magento
+        run: |
+          php bin/magento setup:install --no-interaction \
+            --base-url=http://localhost/ --db-host=127.0.0.1 --db-name=magento --db-user=root --db-password=ci \
+            --admin-firstname=QA --admin-lastname=Admin --admin-email=qa.admin@example.com \
+            --admin-user=qaadmin --admin-password="ci$(openssl rand -hex 8)" \
+            --language=en_US --currency=KWD --timezone=Asia/Kuwait --use-rewrites=1 \
+            --search-engine=opensearch --opensearch-host=127.0.0.1 --opensearch-port=9200
+
+      - name: Before the upgrade (settings, two log rows, schema)
+        working-directory: magento
+        run: |
+          php bin/magento config:set kwtsms/general/test_mode 1
+          php bin/magento config:set kwtsms/general/sender_id KWT-SMS
+          php bin/magento config:set kwtsms/gateway/username testuser
+          $SQL -e "INSERT INTO kwtsms_sms_log (recipient, message, event_type, status, points_charged, test_mode) VALUES
+            ('96590000001', 'old row one', 'order_new', 'test', 1, 1), ('96590000002', 'old row two', 'order_new', 'test', 2, 1)"
+          $SQL -e "SHOW CREATE TABLE kwtsms_sms_log\G" | tee before-schema.txt
+          grep -q '`points_charged` int' before-schema.txt
+          $SQL -N -e "SELECT path, value FROM core_config_data WHERE path LIKE 'kwtsms/%' ORDER BY path" | tee before-config.txt
+          $SQL -N -e "SELECT entity_id, recipient, points_charged FROM kwtsms_sms_log ORDER BY entity_id" | tee before-rows.txt
+
+      - name: Replace the module with this branch and run setup:upgrade
+        working-directory: magento
+        run: |
+          rm -rf "$RUNNER_TEMP/mod/SmsIntegration"
+          cp -r "$GITHUB_WORKSPACE/src/SmsIntegration" "$RUNNER_TEMP/mod/SmsIntegration"
+          php bin/magento setup:upgrade --no-interaction
+          php bin/magento setup:db:status
+
+      - name: After the upgrade (schema changed, settings and rows kept, 2.5 stored)
+        working-directory: magento
+        run: |
+          $SQL -e "SHOW CREATE TABLE kwtsms_sms_log\G" | tee after-schema.txt
+          grep -q '`points_charged` decimal(12,4)' after-schema.txt
+          $SQL -N -e "SELECT path, value FROM core_config_data WHERE path LIKE 'kwtsms/%' ORDER BY path" | tee after-config.txt
+          diff before-config.txt after-config.txt
+          $SQL -N -e "SELECT entity_id, recipient, CAST(points_charged AS SIGNED) FROM kwtsms_sms_log ORDER BY entity_id" | tee after-rows.txt
+          diff before-rows.txt after-rows.txt
+          php -r '
+            require "app/bootstrap.php";
+            $om = \Magento\Framework\App\Bootstrap::create(BP, $_SERVER)->getObjectManager();
+            $om->get(\Magento\Framework\App\State::class)->setAreaCode("adminhtml");
+            $repo = $om->get(\KwtSms\SmsIntegration\Model\SmsLogRepository::class);
+            $log = $om->create(\KwtSms\SmsIntegration\Model\SmsLog::class);
+            $log->setRecipient("96590000003")->setMessage("decimal row")->setEventType("order_new")->setStatus("test")->setPointsCharged(2.5);
+            $id = (int) $repo->save($log)->getId();
+            $back = $repo->getById($id)->getPointsCharged();
+            echo "points_charged read back: ", var_export($back, true), PHP_EOL;
+            exit($back === 2.5 ? 0 : 1);
+          '
+          $SQL -N -e "SELECT points_charged FROM kwtsms_sms_log WHERE recipient = '96590000003'" | tee decimal.txt
+          grep -qx '2.5000' decimal.txt
