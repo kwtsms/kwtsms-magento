@@ -65,6 +65,8 @@ jobs:
 
       - name: Create the Magento project
         run: |
+          # Composer 2.9 blocks Magento core dependencies that have advisories; this throwaway install still needs them.
+          composer config --global audit.block-insecure false
           composer create-project --no-interaction --no-progress --repository-url=https://repo.magento.com/ \
             "magento/project-community-edition=2.4.9" magento
 
