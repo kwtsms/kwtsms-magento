@@ -19,8 +19,8 @@ jobs:
           fetch-depth: 0
 
       - name: Create GitHub Release
-        # 2026-11-07 22:05 +03: release notes are public and high level (Boss 2026-11-07 13:10): take the CHANGELOG section of this
-        # version instead of --generate-notes, which listed CI and Dependabot PRs. Task magento-notes.
+        # release notes are public and high level: take the CHANGELOG section of this
+        # version instead of --generate-notes, which listed CI and Dependabot PRs.
         run: |
           VERSION="${TAG#v}"
           awk -v v="$VERSION" '$0 ~ "^## \\["v"\\]" {f=1; next} /^## \[/ {if (f) exit} f' CHANGELOG.md > notes.md

@@ -1,8 +1,6 @@
 <?php
 /**
  * FILE:      Test/Unit/Cron/SyncGatewayDataTest.php
- * CREATED:   2026-11-11 18:05 +03
- * TASK:      magento-111
  * AUTHOR:    M Alhassoun
  * WHAT:      Unit tests for the gateway sync cron: what it writes to kwtsms_gateway_data per type.
  * WHY:       The cron must store what the manual Sync stores (balance as the full response, sender IDs and

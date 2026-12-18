@@ -39,8 +39,8 @@ class Client
     private PackageInfo $packageInfo;
 
     /**
-     * 2026-11-07 08:15 +03: PackageInfo added to read the module version for the User-Agent (replaces a silenced
-     * file_get_contents that fails the Marketplace coding standard at severity 10). Task int-rerelease-number.
+     * PackageInfo added to read the module version for the User-Agent (replaces a silenced
+     * file_get_contents that fails the Marketplace coding standard at severity 10).
      */
     public function __construct(
         Config $config,
@@ -152,7 +152,8 @@ class Client
 
                 if (isset($response['result']) && $response['result'] === 'OK') {
                     $aggregated['numbers'] += (int) ($response['numbers'] ?? count($chunk));
-                    $aggregated['points-charged'] += (int) ($response['points-charged'] ?? 0);
+                    // float, the API may return decimal credits
+                    $aggregated['points-charged'] += (float) ($response['points-charged'] ?? 0);
                     $aggregated['balance-after'] = $response['balance-after'] ?? $aggregated['balance-after'];
                     if (isset($response['msg-id'])) {
                         $aggregated['msg-ids'][] = $response['msg-id'];
@@ -217,15 +218,15 @@ class Client
 
     /**
      * User-Agent token sent to kwtSMS: "kwtsms-magento/<version>", the version from this module's composer.json.
-     * 2026-11-05 14:58 +03: added so kwtSMS can count accounts per integration (name and version only,
-     * no personal data), #939.
+     * added so kwtSMS can count accounts per integration (name and version only,
+     * no personal data).
      */
     public function getUserAgent(): string
     {
         static $userAgent = null;
 
         if ($userAgent === null) {
-            // 2026-11-07 08:15 +03: version from Magento's PackageInfo (composer.json "version"), no file read here.
+            // version from Magento's PackageInfo (composer.json "version"), no file read here.
             $version = (string) ($this->packageInfo->getVersion('KwtSms_SmsIntegration') ?: '0');
             $userAgent = 'kwtsms-magento/' . preg_replace('/[^0-9A-Za-z.+-]/', '', $version);
         }
@@ -245,7 +246,7 @@ class Client
             $curl = $this->curlFactory->create();
             $curl->addHeader('Content-Type', 'application/json');
             $curl->addHeader('Accept', 'application/json');
-            // 2026-11-05 14:58 +03: identify the extension and its version to kwtSMS, #939.
+            // identify the extension and its version to kwtSMS.
             $curl->addHeader('User-Agent', $this->getUserAgent());
             $curl->post($url, json_encode($params));
 

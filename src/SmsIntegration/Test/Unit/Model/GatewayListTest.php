@@ -1,8 +1,6 @@
 <?php
 /**
  * FILE:      Test/Unit/Model/GatewayListTest.php
- * CREATED:   2026-11-11 18:05 +03
- * TASK:      magento-111
  * AUTHOR:    M Alhassoun
  * WHAT:      Unit tests for GatewayList: cached sender ID and coverage lists read from either stored shape.
  * WHY:       Rows may hold a bare list or a full API response; both must give the same list.

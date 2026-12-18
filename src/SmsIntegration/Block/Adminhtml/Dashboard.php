@@ -89,7 +89,7 @@ class Dashboard extends Template
      */
     public function getSenderIds(): array
     {
-        // 2026-11-11 18:03 +03: read the list from a bare list or a full API response row. Task magento-111.
+        // read the list from a bare list or a full API response row.
         return GatewayList::fromJson(
             $this->loadGatewayData(GatewayDataInterface::TYPE_SENDERID),
             GatewayList::KEY_SENDERID
@@ -103,7 +103,7 @@ class Dashboard extends Template
      */
     public function getCoverage(): array
     {
-        // 2026-11-11 18:03 +03: read the list from a bare list or a full API response row. Task magento-111.
+        // read the list from a bare list or a full API response row.
         return GatewayList::fromJson(
             $this->loadGatewayData(GatewayDataInterface::TYPE_COVERAGE),
             GatewayList::KEY_COVERAGE

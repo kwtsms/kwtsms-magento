@@ -1,8 +1,6 @@
 <?php
 /**
  * FILE:      .github/ci/event-flow.php
- * CREATED:   2026-11-12 10:07 +03
- * TASK:      magento-audit-fixes F1 (double SMS on cancel, ship, invoice)
  * AUTHOR:    M Alhassoun
  * WHAT:      Places real orders on a fresh Magento install and runs the real invoice, shipment, hold and cancel
  *            services, with SmsSender replaced by a recorder. Checks which SMS events the module asks to send for
@@ -47,7 +45,7 @@ $recorder = new class extends SmsSender {
         return ['success' => true, 'sent' => 1, 'failed' => 0, 'skipped' => 0, 'invalid' => [], 'error' => null];
     }
 };
-// 2026-11-12 10:13 +03: the production ObjectManager has no addSharedInstance(); put the recorder into its shared
+// the production ObjectManager has no addSharedInstance(); put the recorder into its shared
 // instance list directly, so observers built after this line receive it.
 \Closure::bind(function () use ($recorder) {
     $this->_sharedInstances[SmsSender::class] = $recorder;

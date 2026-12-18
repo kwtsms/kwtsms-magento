@@ -137,7 +137,7 @@ class TestConnection extends Action
             try {
                 $senderResult = $this->apiClient->getSenderIds();
                 $senderIds = $senderResult['senderid'] ?? [];
-                // 2026-11-11 18:10 +03: save only when the API returned the list, so a failed call keeps the cached one, task magento-111
+                // save only when the API returned the list, so a failed call keeps the cached one
                 if (!isset($senderResult['senderid']) || !is_array($senderResult['senderid'])) {
                     throw new \RuntimeException('sender ID list missing');
                 }
@@ -152,7 +152,7 @@ class TestConnection extends Action
 
             try {
                 $coverageResult = $this->apiClient->getCoverage();
-                // 2026-11-11 18:10 +03: save only when the API returned the list, so a failed call keeps the cached one, task magento-111
+                // save only when the API returned the list, so a failed call keeps the cached one
                 if (!isset($coverageResult['prefixes']) || !is_array($coverageResult['prefixes'])) {
                     throw new \RuntimeException('coverage list missing');
                 }

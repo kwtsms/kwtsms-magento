@@ -141,7 +141,7 @@
             </settings>
         </column>
 
-        <column name="points_charged" sortOrder="50">
+        <column name="points_charged" class="KwtSms\SmsIntegration\Ui\Component\Listing\Columns\Credits" sortOrder="50">
             <settings>
                 <filter>text</filter>
                 <label translate="true">Credits</label>

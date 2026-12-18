@@ -1,6 +1,4 @@
 # FILE:      .github/workflows/magento-install.yml
-# CREATED:   2026-11-07 08:08 +03
-# TASK:      int-rerelease-number / int-ci-matrix
 # AUTHOR:    M Alhassoun
 # WHAT:      Installs Magento Open Source (2.4.9 on PHP 8.4, 2.4.8-p5 on PHP 8.3) with MySQL 8.4 and OpenSearch 2.19,
 #            requires this module through composer as a store would, runs setup:upgrade, setup:di:compile and the
@@ -23,7 +21,7 @@ permissions:
 jobs:
   install:
     name: Magento ${{ matrix.magento }} / PHP ${{ matrix.php }}
-    # 2026-12-02 12:05 +03: skip on Dependabot PRs. Dependabot runs get no Actions secrets, so repo.magento.com refused
+    # skip on Dependabot PRs. Dependabot runs get no Actions secrets, so repo.magento.com refused
     # composer (PRs #16, #17 red). A skipped job counts as passed; run the install by hand after a composer bump. Repo sweep.
     if: github.actor != 'dependabot[bot]'
     runs-on: ubuntu-latest
@@ -35,7 +33,7 @@ jobs:
           - magento: "2.4.9"
             php: "8.4"
             live: true
-          # 2026-11-07 16:05 +03: Adobe EQP asks extensions to allow the newest PHP the Magento version supports (8.5 for 2.4.9).
+          # Adobe EQP asks extensions to allow the newest PHP the Magento version supports (8.5 for 2.4.9).
           - magento: "2.4.9"
             php: "8.5"
             live: false
@@ -76,8 +74,8 @@ jobs:
 
       - name: Create the Magento project
         run: |
-          # 2026-12-06 10:59 +03: Composer 2.9 blocks Magento core deps that have advisories (web-token/jwt-framework); this
-          # throwaway CI install still needs them. Test env only, never a shipped setting. Repo sweep #676.
+          # Composer 2.9 blocks Magento core deps that have advisories (web-token/jwt-framework); this
+          # throwaway CI install still needs them. Test env only, never a shipped setting. Repo sweep.
           composer config --global audit.block-insecure false
           composer create-project --no-interaction --no-progress --repository-url=https://repo.magento.com/ \
             "magento/project-community-edition=${{ matrix.magento }}" magento
@@ -109,7 +107,7 @@ jobs:
 
       - name: Magento2 coding standard (severity 10)
         working-directory: magento
-        # 2026-11-07 08:15 +03: Test/ is excluded: tests are not part of the Marketplace package.
+        # Test/ is excluded: tests are not part of the Marketplace package.
         run: vendor/bin/phpcs --standard=Magento2 --severity=10 --extensions=php,phtml --ignore="*/Test/*" "$GITHUB_WORKSPACE/src/SmsIntegration"
 
       - name: One live send through the module (test=1)
@@ -128,8 +126,8 @@ jobs:
           php bin/magento config:set kwtsms/gateway/password "$KWTSMS_PASSWORD"
           php "$GITHUB_WORKSPACE/.github/ci/live-send.php"
 
-      # 2026-11-12 10:07 +03: real orders through invoice, shipment, hold and cancel with SmsSender recorded (nothing
-      # sent): one SMS per customer-visible change, never a second status SMS. magento-audit-fixes F1.
+      # real orders through invoice, shipment, hold and cancel with SmsSender recorded (nothing
+      # sent): one SMS per customer-visible change, never a second status SMS.
       - name: Order event flow (which SMS each step asks for)
         working-directory: magento
         run: php "$GITHUB_WORKSPACE/.github/ci/event-flow.php"

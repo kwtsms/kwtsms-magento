@@ -103,9 +103,9 @@ class OrderSaveAfter implements ObserverInterface
             }
 
             $orderId = $order->getEntityId();
-            // 2026-11-12 10:18 +03: stored values from OrderSaveBefore; repository-loaded orders (invoice, ship,
+            // stored values from OrderSaveBefore; repository-loaded orders (invoice, ship,
             // cancel, hold) have no original data, so every later save was taken for a new order (second "new
-            // order" SMS). Fallback to original data only when no snapshot was taken. magento-audit-fixes F1.
+            // order" SMS). Fallback to original data only when no snapshot was taken.
             $before = $this->snapshot->take($order) ?? $this->snapshotFromOrigData($order);
             $origStatus = $before['existed'] ? (string) $before['status'] : null;
             $currentStatus = $order->getStatus();
@@ -151,8 +151,8 @@ class OrderSaveAfter implements ObserverInterface
                 }
             } else {
                 // Existing order, status changed: send status update SMS
-                // 2026-11-12 10:07 +03: skip when this save comes from an invoice, shipment, credit memo or cancel
-                // whose own SMS is enabled; that observer already tells the customer (was 2 SMS), magento-audit-fixes F1.
+                // skip when this save comes from an invoice, shipment, credit memo or cancel
+                // whose own SMS is enabled; that observer already tells the customer (was 2 SMS).
                 $coveredBy = $this->coveredByEventSms($order, $before);
                 if ($coveredBy !== null) {
                     $this->logger->info('kwtSMS: status SMS skipped, covered by ' . $coveredBy, [
@@ -175,7 +175,7 @@ class OrderSaveAfter implements ObserverInterface
     /**
      * Name the enabled event SMS that already covers this status change, if any.
      *
-     * 2026-11-12 10:07 +03: magento-audit-fixes F1 (double SMS on cancel, ship, invoice). The change is read from
+     * Double SMS on cancel, ship and invoice is prevented. The change is read from
      * the values this save changed (cancel state, invoiced total, shipped quantities, refunded total), so a manual
      * status change by the merchant still sends the status SMS.
      *
@@ -217,7 +217,7 @@ class OrderSaveAfter implements ObserverInterface
     /**
      * Build the before-save values from the order's original data (used when OrderSaveBefore did not run).
      *
-     * 2026-11-12 10:18 +03: magento-audit-fixes F1, keeps the 1.1.x behaviour as the fallback.
+     * Keeps the 1.1.x behaviour as the fallback.
      *
      * @param \Magento\Sales\Model\Order $order
      * @return array<string, mixed>

@@ -219,7 +219,8 @@ class SmsSender
             if ($isOk) {
                 $status = $testMode ? SmsLogInterface::STATUS_TEST : SmsLogInterface::STATUS_SENT;
                 $sentCount = (int) ($response['numbers'] ?? count($validNumbers));
-                $charged = (int) ($response['points-charged'] ?? 0);
+                // float, the API may return decimal credits
+                $charged = (float) ($response['points-charged'] ?? 0);
 
                 // Collect msg IDs (single or bulk)
                 if (isset($response['msg-id'])) {
@@ -320,7 +321,7 @@ class SmsSender
             if (isset($response['result'], $response['available']) && $response['result'] === 'OK') {
                 $this->updateLocalBalance(
                     (string) $response['available'],
-                    (int) ($response['purchased'] ?? 0)
+                    (float) ($response['purchased'] ?? 0)
                 );
                 return (float) $response['available'];
             }
@@ -335,7 +336,7 @@ class SmsSender
     /** Read coverage prefixes from local DB cache. */
     private function loadCoveragePrefixes(): array
     {
-        // 2026-11-11 18:03 +03: read the list from a bare list or a full API response row. Task magento-111.
+        // read the list from a bare list or a full API response row.
         return GatewayList::fromJson(
             $this->getGatewayValue(GatewayDataInterface::TYPE_COVERAGE),
             GatewayList::KEY_COVERAGE
@@ -349,7 +350,7 @@ class SmsSender
         string $eventType,
         string $status,
         ?string $msgId = null,
-        ?int $pointsCharged = null,
+        ?float $pointsCharged = null,
         ?string $errorCode = null,
         ?string $relatedEntityId = null,
         ?string $relatedEntityType = null,
@@ -422,7 +423,8 @@ class SmsSender
     }
 
     /** Update cached balance. Preserves purchased if not provided. */
-    private function updateLocalBalance(string $available, ?int $purchased = null): void
+    // float, the API may return decimal credits
+    private function updateLocalBalance(string $available, ?float $purchased = null): void
     {
         try {
             $connection = $this->gatewayDataResource->getConnection();
@@ -433,7 +435,7 @@ class SmsSender
                 $data = [];
             }
             $data['result'] = 'OK';
-            $data['available'] = (int) $available;
+            $data['available'] = (float) $available;
             if ($purchased !== null) {
                 $data['purchased'] = $purchased;
             }

@@ -39,13 +39,15 @@ class ErrorCodes
         'ERR025' => 'No valid numbers found, must be digits only with country code',
         'ERR026' => 'No route found for this number, country not activated',
         'ERR027' => 'HTML tags not allowed',
-        // 2026-10-22 15:37 +03: ERR028 text corrected. Duplicate SMS protection is opt-in per account with its own window, never a fixed 15 s.
+        // ERR028 text corrected. Duplicate SMS protection is opt-in per account with its own window, never a fixed 15 s.
         'ERR028' => 'Sent to the same number too soon.',
         'ERR029' => 'Message does not exist or the msgid is wrong',
         'ERR030' => 'Message stuck in queue with error (delete to recover credits)',
         'ERR031' => 'Bad language detected, send rejected',
         'ERR032' => 'Spam message detected, send rejected',
         'ERR033' => 'No active coverage on your account, contact us to add one',
+        // ERR037 added (live 2027-01-01)
+        'ERR037' => 'HTTPS required. Use https://www.kwtsms.com/API/ (HTTPS). Plain http is refused from 2027-01-01.',
     ];
 
     /**

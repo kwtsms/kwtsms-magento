@@ -85,8 +85,8 @@ class TestCurlFactory extends CurlFactory
     }
 }
 
-// 2026-11-05 11:17 +03: live sends go only to KWTSMS_TEST_NUMBER (TestNumberTrait, skipped when unset);
-// hard-coded and generated Kuwait numbers removed because they belong to real people, int-testnumber.
+// live sends go only to KWTSMS_TEST_NUMBER (TestNumberTrait, skipped when unset);
+// hard-coded and generated Kuwait numbers removed because they belong to real people.
 // The multi-number test adds 99912345678 (country code 999 is unassigned) as the extra recipient.
 class ClientSendTest extends TestCase
 {
@@ -132,7 +132,7 @@ class ClientSendTest extends TestCase
         $curlFactory = new TestCurlFactory();
         $logger = new NullLogger();
 
-        // 2026-11-07 08:15 +03: Client now also takes PackageInfo (User-Agent version).
+        // Client now also takes PackageInfo (User-Agent version).
         $packageInfo = $this->createMock(\Magento\Framework\Module\PackageInfo::class);
         $packageInfo->method('getVersion')->willReturn('test');
         $this->client = new Client($config, $curlFactory, $logger, $packageInfo);

@@ -154,17 +154,19 @@ interface SmsLogInterface
     /**
      * Get number of points charged for this SMS.
      *
-     * @return int
+     * float, the API may return decimal credits
+     *
+     * @return float
      */
-    public function getPointsCharged(): int;
+    public function getPointsCharged(): float;
 
     /**
      * Set number of points charged for this SMS.
      *
-     * @param int $pointsCharged
+     * @param float $pointsCharged
      * @return $this
      */
-    public function setPointsCharged(int $pointsCharged): self;
+    public function setPointsCharged(float $pointsCharged): self;
 
     /**
      * Get error code from the gateway, if any.

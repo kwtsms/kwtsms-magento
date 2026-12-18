@@ -1,8 +1,6 @@
 <?php
 /**
  * FILE:      src/SmsIntegration/Observer/OrderSaveBefore.php
- * CREATED:   2026-11-12 10:18 +03
- * TASK:      magento-audit-fixes F1 (double SMS on cancel, ship, invoice)
  * AUTHOR:    M Alhassoun
  * WHAT:      Before an order is saved, records its stored values (OrderSnapshot) so OrderSaveAfter knows whether
  *            the order is new and what changed in this save.
