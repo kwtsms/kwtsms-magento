@@ -13,7 +13,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Error code ERR037 (HTTPS required).
 - Arabic: Sender ID wording matches the kwtSMS portal.
-- Admin page colours are CSS variables (--kwtsms-*) with the old light colours as fallback; a dark admin theme can set them. <!-- 2026-12-06 10:03 +03: #2225 -->
+- Admin page colours are CSS variables (--kwtsms-*) with the old light colours as fallback; a dark admin theme can set them.
 
 ### Fixed
 
