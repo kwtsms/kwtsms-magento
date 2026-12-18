@@ -141,7 +141,7 @@ class SmsLog extends AbstractModel implements SmsLogInterface
 
     /**
      * @inheritdoc
-     * 2026-12-03 22:00 +03: float, the API may return decimal credits (#2172)
+     * float, the API may return decimal credits
      */
     public function getPointsCharged(): float
     {

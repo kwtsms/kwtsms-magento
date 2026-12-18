@@ -1,8 +1,6 @@
 <?php
 /**
  * FILE:      Test/Unit/Model/Config/Source/GatewaySourcesTest.php
- * CREATED:   2026-11-11 18:05 +03
- * TASK:      magento-111
  * AUTHOR:    M Alhassoun
  * WHAT:      Unit tests for the Sender ID and Country Code dropdown sources over both stored shapes.
  * WHY:       A row holding the full API response must give the same options as a bare list.

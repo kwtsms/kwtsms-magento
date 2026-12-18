@@ -70,7 +70,7 @@ class SenderId implements OptionSourceInterface
         $item = $collection->getFirstItem();
         $value = $item->getDataValue();
 
-        // 2026-11-11 18:03 +03: read the list from a bare list or a full API response row. Task magento-111.
+        // read the list from a bare list or a full API response row.
         return GatewayList::fromJson($value, GatewayList::KEY_SENDERID);
     }
 }

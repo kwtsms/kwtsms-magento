@@ -55,7 +55,7 @@ class TestConnection extends Field
      */
     protected function _getElementHtml(AbstractElement $element): string
     {
-        // 2026-12-06 10:03 +03: result colours use --kwtsms-* variables with the old literals as fallback, #2225.
+        // result colours use --kwtsms-* variables with the old literals as fallback.
         $ajaxUrl = $this->escapeJs($this->escapeUrl($this->getAjaxUrl()));
 
         return <<<HTML

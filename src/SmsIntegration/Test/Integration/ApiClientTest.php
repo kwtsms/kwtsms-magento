@@ -12,8 +12,8 @@ namespace KwtSms\SmsIntegration\Test\Integration;
 
 use PHPUnit\Framework\TestCase;
 
-// 2026-11-05 11:16 +03: live sends go only to KWTSMS_TEST_NUMBER (TestNumberTrait, skipped when unset);
-// hard-coded and generated Kuwait numbers removed because they belong to real people, int-testnumber.
+// live sends go only to KWTSMS_TEST_NUMBER (TestNumberTrait, skipped when unset);
+// hard-coded and generated Kuwait numbers removed because they belong to real people.
 // Extra recipients in multi-number and validate calls use 99912345678 (country code 999 is unassigned).
 class ApiClientTest extends TestCase
 {

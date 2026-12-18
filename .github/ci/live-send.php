@@ -1,8 +1,6 @@
 <?php
 /**
  * FILE:      .github/ci/live-send.php
- * CREATED:   2026-11-07 08:09 +03
- * TASK:      int-rerelease-number / int-ci-matrix
  * AUTHOR:    M Alhassoun
  * WHAT:      Sends one SMS through the installed module's SmsSender with test mode on, to KWTSMS_TEST_NUMBER, then
  *            checks the result and the kwtsms_sms_log row. Prints no phone number and no credentials.

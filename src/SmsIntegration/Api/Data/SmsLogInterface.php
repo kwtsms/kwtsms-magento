@@ -154,7 +154,7 @@ interface SmsLogInterface
     /**
      * Get number of points charged for this SMS.
      *
-     * 2026-12-03 22:00 +03: float, the API may return decimal credits (#2172)
+     * float, the API may return decimal credits
      *
      * @return float
      */

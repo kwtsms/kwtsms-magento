@@ -10,7 +10,7 @@ updates:
       - "dependencies"
     commit-message:
       prefix: "deps"
-    # 2026-11-17 12:01 +03: magento/* live on repo.magento.com (needs auth keys), so every weekly run failed with
+    # magento/* live on repo.magento.com (needs auth keys), so every weekly run failed with
     # "could not be found in any version"; their >=100.0.0 range is our compatibility policy, not something to bump.
     ignore:
       - dependency-name: "magento/*"
@@ -26,7 +26,7 @@ updates:
       - "github-actions"
     commit-message:
       prefix: "ci"
-    # 2026-11-25 10:37 +03: init and analyze must move together (CodeQL refuses mixed versions; PRs 13+14 failed), repo sweep
+    # init and analyze must move together (CodeQL refuses mixed versions; PRs 13+14 failed), repo sweep
     groups:
       codeql:
         patterns:

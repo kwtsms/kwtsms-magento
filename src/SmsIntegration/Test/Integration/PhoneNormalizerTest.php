@@ -13,7 +13,7 @@ use KwtSms\SmsIntegration\Model\Phone\Normalizer;
 use KwtSms\SmsIntegration\Model\Phone\Rules;
 use PHPUnit\Framework\TestCase;
 
-// 2026-11-05 11:16 +03: hard-coded Kuwait sample numbers removed (they belong to real people), int-testnumber.
+// hard-coded Kuwait sample numbers removed (they belong to real people).
 // Kuwait validation tests read KWTSMS_TEST_NUMBER via TestNumberTrait (skipped when unset) and build every
 // format variant at runtime; generic tests use 99912345678 (country code 999 is unassigned) or 965XXXXXXXX.
 class PhoneNormalizerTest extends TestCase

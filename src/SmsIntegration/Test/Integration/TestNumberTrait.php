@@ -1,8 +1,6 @@
 <?php
 /**
  * FILE:      src/SmsIntegration/Test/Integration/TestNumberTrait.php
- * CREATED:   2026-11-05 11:16 +03
- * TASK:      int-testnumber
  * AUTHOR:    M Alhassoun
  * WHAT:      One shared helper that returns the Kuwait test number from the
  *            KWTSMS_TEST_NUMBER environment variable, or skips the test.

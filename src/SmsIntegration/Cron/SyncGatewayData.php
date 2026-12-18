@@ -86,9 +86,9 @@ class SyncGatewayData
             return;
         }
 
-        // 2026-11-11 18:03 +03: store the synced lists in the expected format, as the manual Sync does: balance as the
+        // store the synced lists in the expected format, as the manual Sync does: balance as the
         // full response, sender IDs and coverage as the bare list. A response whose result is not OK keeps the cached
-        // row. Task magento-111.
+        // row.
         try {
             $balance = $this->apiClient->getBalance();
             if ($this->isOk($balance)) {
@@ -140,7 +140,7 @@ class SyncGatewayData
     /**
      * Whether an API response reports success.
      *
-     * 2026-11-11 18:03 +03: added so a response that is not OK never replaces cached data. Task magento-111.
+     * added so a response that is not OK never replaces cached data.
      *
      * @param array $response
      * @return bool
@@ -153,7 +153,7 @@ class SyncGatewayData
     /**
      * Log a response that was not stored.
      *
-     * 2026-11-11 18:03 +03: added with isOk(). Task magento-111.
+     * added with isOk().
      *
      * @param string $what
      * @param array $response

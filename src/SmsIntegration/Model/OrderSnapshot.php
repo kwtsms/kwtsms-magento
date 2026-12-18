@@ -1,8 +1,6 @@
 <?php
 /**
  * FILE:      src/SmsIntegration/Model/OrderSnapshot.php
- * CREATED:   2026-11-12 10:18 +03
- * TASK:      magento-audit-fixes F1 (double SMS on cancel, ship, invoice)
  * AUTHOR:    M Alhassoun
  * WHAT:      Holds what the database said about an order just before it is saved: whether it existed, its status
  *            and state, invoiced and refunded totals and shipped quantity. Filled by OrderSaveBefore, read once by
@@ -29,7 +27,7 @@ class OrderSnapshot
 
     /**
      * Weak reference to the order each snapshot belongs to (same keys as $snapshots).
-     * 2026-11-12 10:31 +03: Onyx low finding on #1244: a save that throws leaves its entry, and PHP can reuse the
+     * Audit finding: a save that throws leaves its entry, and PHP can reuse the
      * object id for a later order in the same process; the weak reference tells the two apart.
      *
      * @var array<int, \WeakReference>
@@ -102,7 +100,7 @@ class OrderSnapshot
         $snapshot = $this->snapshots[$key] ?? null;
         $owner = $this->owners[$key] ?? null;
         unset($this->snapshots[$key], $this->owners[$key]);
-        // 2026-11-12 10:31 +03: a leftover entry from another (freed) order object is ignored, Onyx #1244.
+        // a leftover entry from another (freed) order object is ignored.
         if ($owner === null || $owner->get() !== $order) {
             return null;
         }

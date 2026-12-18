@@ -219,7 +219,7 @@ class SmsSender
             if ($isOk) {
                 $status = $testMode ? SmsLogInterface::STATUS_TEST : SmsLogInterface::STATUS_SENT;
                 $sentCount = (int) ($response['numbers'] ?? count($validNumbers));
-                // 2026-12-03 22:00 +03: float, the API may return decimal credits (#2172)
+                // float, the API may return decimal credits
                 $charged = (float) ($response['points-charged'] ?? 0);
 
                 // Collect msg IDs (single or bulk)
@@ -336,7 +336,7 @@ class SmsSender
     /** Read coverage prefixes from local DB cache. */
     private function loadCoveragePrefixes(): array
     {
-        // 2026-11-11 18:03 +03: read the list from a bare list or a full API response row. Task magento-111.
+        // read the list from a bare list or a full API response row.
         return GatewayList::fromJson(
             $this->getGatewayValue(GatewayDataInterface::TYPE_COVERAGE),
             GatewayList::KEY_COVERAGE
@@ -423,7 +423,7 @@ class SmsSender
     }
 
     /** Update cached balance. Preserves purchased if not provided. */
-    // 2026-12-03 22:00 +03: float, the API may return decimal credits (#2172)
+    // float, the API may return decimal credits
     private function updateLocalBalance(string $available, ?float $purchased = null): void
     {
         try {

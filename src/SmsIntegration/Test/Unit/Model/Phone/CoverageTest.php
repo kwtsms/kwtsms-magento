@@ -1,8 +1,6 @@
 <?php
 /**
  * FILE:      Test/Unit/Model/Phone/CoverageTest.php
- * CREATED:   2026-11-11 18:05 +03
- * TASK:      magento-111
  * AUTHOR:    M Alhassoun
  * WHAT:      Unit tests for Normalizer::isInCoverage over a bare prefix list and a full API response array.
  * WHY:       Coverage read from a full-response row must still match covered numbers.

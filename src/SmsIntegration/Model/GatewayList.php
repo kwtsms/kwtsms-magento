@@ -1,8 +1,6 @@
 <?php
 /**
  * FILE:      Model/GatewayList.php
- * CREATED:   2026-11-11 18:03 +03
- * TASK:      magento-111
  * AUTHOR:    M Alhassoun
  * WHAT:      Reads a cached gateway list (sender IDs or coverage prefixes) from its stored JSON.
  * WHY:       The list is stored as a bare JSON array. Rows written in the full API response shape
