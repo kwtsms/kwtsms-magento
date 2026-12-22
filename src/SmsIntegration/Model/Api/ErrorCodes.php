@@ -46,6 +46,9 @@ class ErrorCodes
         'ERR031' => 'Bad language detected, send rejected',
         'ERR032' => 'Spam message detected, send rejected',
         'ERR033' => 'No active coverage on your account, contact us to add one',
+        'ERR034' => 'Your IP is a banned proxy or VPN, send from a normal connection',
+        'ERR035' => 'Daily international SMS limit reached',
+        'ERR036' => 'Emoji are not supported, remove them from the message',
         // ERR037 added (live 2027-01-01)
         'ERR037' => 'HTTPS required. Use https://www.kwtsms.com/API/ (HTTPS). Plain http is refused from 2027-01-01.',
     ];
