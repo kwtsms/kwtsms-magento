@@ -22,6 +22,8 @@ $coverageDisplay = $block->escapeHtml($block->getCoverageDisplay());
 $syncUrl = $block->escapeUrl($block->getSyncUrl());
 ?>
 
+<?php // Arabic: section titles and labels start on the right, like the text ?>
+<?= /* @noEscape */ $secureRenderer->renderTag('style', [], '.kwtsms-dashboard .title { float: inline-start; }', false) ?>
 <div class="kwtsms-dashboard" dir="auto">
     <div class="admin__page-section">
         <div class="admin__page-section-title">

@@ -19,6 +19,8 @@ $placeholders = $block->getAvailablePlaceholders();
 $formKey = $block->escapeHtml($block->getFormKey());
 ?>
 
+<?php // Arabic: section titles and labels start on the right, like the text ?>
+<?= /* @noEscape */ $secureRenderer->renderTag('style', [], '.kwtsms-template-edit .title { float: inline-start; } .kwtsms-template-edit .admin__field-label, .kwtsms-template-edit .admin__field-control { float: none; text-align: start; }', false) ?>
 <div class="kwtsms-template-edit" dir="auto">
     <div style="margin-bottom: 15px;">
         <a href="<?= $block->escapeUrl($backUrl) ?>" class="action-default scalable">

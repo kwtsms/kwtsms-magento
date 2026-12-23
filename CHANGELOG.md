@@ -23,6 +23,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Templates: the edit page opens again, and a click on a placeholder puts it in the message.
 - The first Login also loads your Sender IDs and countries.
+- Dashboard: Last Sync and Sent Today use the time zone of your store.
 - Templates: {{carrier_title}} in the shipping SMS and {{store_name}} in the low stock SMS are filled in.
 - Bug fixes.
 - The low stock SMS is sent once for each product, until the product is restocked.
