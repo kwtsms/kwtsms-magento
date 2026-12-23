@@ -13,6 +13,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The Login button checks the username and password in the form, before you save them.
 - More admin texts in Arabic.
 - kwtSMS error codes say what to do next.
+- New setting: how many days the SMS log is kept.
+- Settings of a store view are used for the orders of that store view.
+- The search box of the SMS log finds phone numbers and message text.
+- Uninstall with --remove-data removes the settings and tables. Run setup:upgrade after the update.
 
 ### Fixed
 

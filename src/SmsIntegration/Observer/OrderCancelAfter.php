@@ -77,16 +77,14 @@ class OrderCancelAfter implements ObserverInterface
     public function execute(Observer $observer): void
     {
         try {
-            if (!$this->config->isEnabled()) {
-                return;
-            }
-
-            if (!$this->config->isIntegrationEnabled('order_cancelled')) {
-                return;
-            }
-
             $order = $observer->getEvent()->getOrder();
             if ($order === null) {
+                return;
+            }
+
+            $storeId = (int) $order->getStoreId();
+            $config = $this->config->forStore($storeId);
+            if (!$config->isEnabled() || !$config->isIntegrationEnabled('order_cancelled')) {
                 return;
             }
 
@@ -105,7 +103,8 @@ class OrderCancelAfter implements ObserverInterface
                     $message,
                     'order_cancelled',
                     $order->getIncrementId(),
-                    'order'
+                    'order',
+                    $storeId
                 );
             }
         } catch (\Throwable $e) {

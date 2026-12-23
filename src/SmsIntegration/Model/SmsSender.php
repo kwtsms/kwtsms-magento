@@ -69,6 +69,7 @@ class SmsSender
      * @param string       $eventType   Event identifier for logging
      * @param string|null  $relatedEntityId   Order ID, customer ID, etc.
      * @param string|null  $relatedEntityType 'order', 'customer', etc.
+     * @param int|null     $storeId           Store view whose settings are used; null = the current store
      * @return array{success:bool, sent:int, failed:int, skipped:int, invalid:int, error:?string, msg_ids:string[]}
      */
     public function send(
@@ -76,8 +77,10 @@ class SmsSender
         string $message,
         string $eventType,
         ?string $relatedEntityId = null,
-        ?string $relatedEntityType = null
+        ?string $relatedEntityType = null,
+        ?int $storeId = null
     ): array {
+        $config = $this->config->forStore($storeId);
         $result = [
             'success' => false,
             'sent'    => 0,
@@ -90,26 +93,26 @@ class SmsSender
 
         // ---- 1. Pre-flight ----
 
-        if (!$this->config->isEnabled()) {
+        if (!$config->isEnabled()) {
             $result['error'] = 'SMS module is disabled. Enable it in Stores > Configuration > kwtSMS.';
             $this->logger->info('kwtSMS: ' . $result['error']);
             return $result;
         }
 
-        if (!$this->config->getApiUsername() || !$this->config->getApiPassword()) {
+        if (!$config->getApiUsername() || !$config->getApiPassword()) {
             $result['error'] = 'Gateway not configured. Enter API credentials and click Login.';
             $this->logger->error('kwtSMS: ' . $result['error']);
             return $result;
         }
 
-        $senderId = $this->config->getSenderId();
+        $senderId = $config->getSenderId();
         if (!$senderId) {
             $result['error'] = 'No Sender ID selected. Login to the gateway first, then select a Sender ID.';
             $this->logger->error('kwtSMS: ' . $result['error']);
             return $result;
         }
 
-        $testMode = $this->config->isTestMode();
+        $testMode = $config->isTestMode();
 
         // ---- 2. Clean message ----
 
@@ -128,7 +131,7 @@ class SmsSender
             return $result;
         }
 
-        $defaultCountry = $this->config->getDefaultCountryCode();
+        $defaultCountry = $config->getDefaultCountryCode();
         $validNumbers = [];
         $seen = [];
 
@@ -212,7 +215,7 @@ class SmsSender
         $mobileParam = implode(',', $validNumbers);
 
         try {
-            $response = $this->apiClient->send($senderId, $mobileParam, $cleanMessage, $testMode);
+            $response = $this->apiClient->send($senderId, $mobileParam, $cleanMessage, $testMode, $storeId);
 
             $isOk = isset($response['result']) && in_array($response['result'], ['OK', 'PARTIAL'], true);
 

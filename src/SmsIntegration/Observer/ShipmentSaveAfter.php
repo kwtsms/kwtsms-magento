@@ -78,20 +78,18 @@ class ShipmentSaveAfter implements ObserverInterface
     public function execute(Observer $observer): void
     {
         try {
-            if (!$this->config->isEnabled()) {
-                return;
-            }
-
-            if (!$this->config->isIntegrationEnabled('order_shipped')) {
-                return;
-            }
-
             $shipment = $observer->getEvent()->getShipment();
             if ($shipment === null) {
                 return;
             }
 
             $order = $shipment->getOrder();
+            $storeId = (int) $order->getStoreId();
+            $config = $this->config->forStore($storeId);
+            if (!$config->isEnabled() || !$config->isIntegrationEnabled('order_shipped')) {
+                return;
+            }
+
             $phone = $order->getBillingAddress()?->getTelephone();
             if (!$phone) {
                 return;
@@ -107,7 +105,8 @@ class ShipmentSaveAfter implements ObserverInterface
                     $message,
                     'order_shipped',
                     $order->getIncrementId(),
-                    'order'
+                    'order',
+                    $storeId
                 );
             }
         } catch (\Throwable $e) {
