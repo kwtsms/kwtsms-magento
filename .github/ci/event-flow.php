@@ -161,6 +161,21 @@ $ok = $kept > 0 && $left === 0;
 $failures += $ok ? 0 : 1;
 echo ($ok ? 'PASS' : 'FAIL') . " log retention: $kept row(s) at 90 days, $left at 7 days\n";
 
+// The template edit page draws its form.
+$om->get(\Magento\Framework\App\RequestInterface::class)->setParam('id', 1);
+$om->get(\Magento\Framework\View\DesignInterface::class)->setDesignTheme('Magento/backend', 'adminhtml');
+try {
+    $html = $om->create(\KwtSms\SmsIntegration\Block\Adminhtml\Template\Edit::class)
+        ->setTemplate('KwtSms_SmsIntegration::template/edit.phtml')
+        ->toHtml();
+} catch (\Throwable $e) {
+    $html = '';
+    echo get_class($e) . ': ' . $e->getMessage() . "\n";
+}
+$ok = strpos($html, 'name="message_en"') !== false;
+$failures += $ok ? 0 : 1;
+echo ($ok ? 'PASS' : 'FAIL') . " template edit page\n";
+
 // Uninstall (last step): settings and tables are gone.
 $om->create(\KwtSms\SmsIntegration\Setup\Uninstall::class)->uninstall(
     $om->create(\Magento\Setup\Module\Setup::class),
@@ -170,9 +185,12 @@ $rows = (int) $resource->getConnection()->fetchOne(
     'SELECT COUNT(*) FROM ' . $resource->getTableName('core_config_data') . " WHERE path LIKE 'kwtsms/%'"
 );
 $tables = count($resource->getConnection()->getTables('%kwtsms%'));
-$ok = $rows === 0 && $tables === 0;
+$patches = (int) $resource->getConnection()->fetchOne(
+    'SELECT COUNT(*) FROM ' . $resource->getTableName('patch_list') . " WHERE patch_name LIKE 'KwtSms%'"
+);
+$ok = $rows === 0 && $tables === 0 && $patches === 0;
 $failures += $ok ? 0 : 1;
-echo ($ok ? 'PASS' : 'FAIL') . " uninstall: $rows setting(s), $tables table(s) left\n";
+echo ($ok ? 'PASS' : 'FAIL') . " uninstall: $rows setting(s), $tables table(s), $patches patch(es) left\n";
 
 echo $failures === 0 ? "event flow: all steps pass\n" : "event flow: $failures step(s) failed\n";
 exit($failures === 0 ? 0 : 1);

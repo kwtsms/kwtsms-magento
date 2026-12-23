@@ -86,11 +86,11 @@ class Client
      * Get approved sender IDs.
      * Returns: {result, senderid: [...]}
      */
-    public function getSenderIds(): array
+    public function getSenderIds(?string $username = null, ?string $password = null): array
     {
         return $this->doRequest('senderid', [
-            'username' => $this->config->getApiUsername(),
-            'password' => $this->config->getApiPassword(),
+            'username' => $username ?? $this->config->getApiUsername(),
+            'password' => $password ?? $this->config->getApiPassword(),
         ]);
     }
 
@@ -98,11 +98,11 @@ class Client
      * Get active coverage country prefixes.
      * Returns: {result, prefixes: [...]}
      */
-    public function getCoverage(): array
+    public function getCoverage(?string $username = null, ?string $password = null): array
     {
         return $this->doRequest('coverage', [
-            'username' => $this->config->getApiUsername(),
-            'password' => $this->config->getApiPassword(),
+            'username' => $username ?? $this->config->getApiUsername(),
+            'password' => $password ?? $this->config->getApiPassword(),
         ]);
     }
 

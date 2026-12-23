@@ -16,6 +16,7 @@ use Magento\Framework\App\Action\HttpPostActionInterface;
 use Magento\Framework\Controller\Result\JsonFactory;
 use Magento\Framework\Controller\Result\Json;
 use KwtSms\SmsIntegration\Model\Api\Client as ApiClient;
+use KwtSms\SmsIntegration\Model\Api\ErrorCodes;
 use KwtSms\SmsIntegration\Model\Config;
 use KwtSms\SmsIntegration\Api\Data\GatewayDataInterface;
 use KwtSms\SmsIntegration\Model\GatewayDataFactory;
@@ -110,16 +111,17 @@ class TestConnection extends Action implements HttpPostActionInterface
             if (empty($username) || empty($password)) {
                 return $resultJson->setData([
                     'success' => false,
-                    'message' => 'Username and password are required.',
+                    'message' => __('Username and password are required.'),
                 ]);
             }
 
             $balanceResult = $this->apiClient->testConnection($username, $password);
 
-            if (isset($balanceResult['result']) && stripos((string) $balanceResult['result'], 'ERR') === 0) {
+            if (($balanceResult['result'] ?? '') !== 'OK') {
+                $code = (string) ($balanceResult['code'] ?? 'UNKNOWN');
                 return $resultJson->setData([
                     'success' => false,
-                    'message' => 'Connection failed: ' . ($balanceResult['result'] ?? 'Unknown error'),
+                    'message' => $code . ': ' . __(ErrorCodes::getDescription($code)),
                 ]);
             }
 
@@ -136,7 +138,7 @@ class TestConnection extends Action implements HttpPostActionInterface
 
             $senderIds = [];
             try {
-                $senderResult = $this->apiClient->getSenderIds();
+                $senderResult = $this->apiClient->getSenderIds($username, $password);
                 $senderIds = $senderResult['senderid'] ?? [];
                 // save only when the API returned the list, so a failed call keeps the cached one
                 if (!isset($senderResult['senderid']) || !is_array($senderResult['senderid'])) {
@@ -152,7 +154,7 @@ class TestConnection extends Action implements HttpPostActionInterface
             }
 
             try {
-                $coverageResult = $this->apiClient->getCoverage();
+                $coverageResult = $this->apiClient->getCoverage($username, $password);
                 // save only when the API returned the list, so a failed call keeps the cached one
                 if (!isset($coverageResult['prefixes']) || !is_array($coverageResult['prefixes'])) {
                     throw new \RuntimeException('coverage list missing');
@@ -175,7 +177,7 @@ class TestConnection extends Action implements HttpPostActionInterface
         } catch (\Exception $e) {
             return $resultJson->setData([
                 'success' => false,
-                'message' => $e->getMessage(),
+                'message' => __('Could not reach kwtSMS. Try again in a minute.'),
             ]);
         }
     }
