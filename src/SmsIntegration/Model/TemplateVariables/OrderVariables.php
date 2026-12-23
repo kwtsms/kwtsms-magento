@@ -14,6 +14,7 @@ namespace KwtSms\SmsIntegration\Model\TemplateVariables;
 
 use Magento\Framework\Pricing\PriceCurrencyInterface;
 use Magento\Sales\Model\Order;
+use Magento\Sales\Model\Order\StatusFactory;
 use Magento\Store\Model\StoreManagerInterface;
 
 class OrderVariables
@@ -29,15 +30,23 @@ class OrderVariables
     private PriceCurrencyInterface $priceCurrency;
 
     /**
+     * @var StatusFactory
+     */
+    private StatusFactory $statusFactory;
+
+    /**
      * @param StoreManagerInterface $storeManager
      * @param PriceCurrencyInterface $priceCurrency
+     * @param StatusFactory $statusFactory
      */
     public function __construct(
         StoreManagerInterface $storeManager,
-        PriceCurrencyInterface $priceCurrency
+        PriceCurrencyInterface $priceCurrency,
+        StatusFactory $statusFactory
     ) {
         $this->storeManager = $storeManager;
         $this->priceCurrency = $priceCurrency;
+        $this->statusFactory = $statusFactory;
     }
 
     /**
@@ -54,7 +63,7 @@ class OrderVariables
 
         return [
             'order_id'       => $order->getIncrementId(),
-            'order_status'   => $order->getStatusLabel(),
+            'order_status'   => $this->statusLabel($order),
             'total'          => $formattedTotal,
             'currency'       => $currencyCode,
             'customer_name'  => $order->getCustomerFirstname() . ' ' . $order->getCustomerLastname(),
@@ -64,5 +73,18 @@ class OrderVariables
             'order_date'     => date('Y-m-d H:i', strtotime((string) $order->getCreatedAt())),
             'item_count'     => $order->getTotalItemCount(),
         ];
+    }
+
+    /**
+     * Status label of the order's own store view, also when the admin or a job changes the order.
+     *
+     * @param Order $order
+     * @return string
+     */
+    private function statusLabel(Order $order): string
+    {
+        $status = $this->statusFactory->create()->load($order->getStatus());
+
+        return (string) ($status->getStoreLabel($order->getStoreId()) ?: $order->getStatusLabel());
     }
 }
