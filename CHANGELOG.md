@@ -11,6 +11,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Names in SMS are sent without links and are cut to 30 characters.
 
+### Fixed
+
+- The low stock SMS is sent once for each product, until the product is restocked.
+
 ## [1.1.3] - 2026-12-20
 
 ### Changed
