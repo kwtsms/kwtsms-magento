@@ -61,7 +61,11 @@ class Normalizer
         $countryCode = $defaultCountryCode ?? ($this->config !== null ? $this->config->getDefaultCountryCode() : '965');
 
         // If number is short (local), prepend default country code
-        if (strlen($phone) <= 9 && !$this->startsWith($phone, $countryCode)) {
+        // A local number can start with the same digits as the code (96512345).
+        if (
+            strlen($phone) <= 9
+            && (!$this->startsWith($phone, $countryCode) || !$this->validatePhoneFormat($phone)->isValid())
+        ) {
             $phone = $countryCode . $phone;
         }
 
