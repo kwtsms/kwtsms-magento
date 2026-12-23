@@ -70,7 +70,7 @@ kwtSMS account.
 
 ## Arabic
 
-Every template comes in English and Arabic and the admin screens are translated (`i18n/ar_SA.csv`). Arabic SMS are
+Every template comes in English and Arabic and the admin screens are translated (`i18n/ar_SA.csv`, `i18n/ar_KW.csv`). Arabic SMS are
 sent as Unicode: one SMS page holds 70 Arabic characters, against 160 English ones.
 
 ## FAQ
