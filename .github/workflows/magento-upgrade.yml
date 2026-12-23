@@ -98,7 +98,7 @@ jobs:
           $SQL -e "SHOW CREATE TABLE kwtsms_sms_log\G" | tee before-schema.txt
           grep -qE '`points_charged` (int|decimal)' before-schema.txt
           $SQL -N -e "SELECT path, value FROM core_config_data WHERE path LIKE 'kwtsms/%' ORDER BY path" | tee before-config.txt
-          $SQL -N -e "SELECT entity_id, recipient, points_charged FROM kwtsms_sms_log ORDER BY entity_id" | tee before-rows.txt
+          $SQL -N -e "SELECT entity_id, recipient, CAST(points_charged AS SIGNED) FROM kwtsms_sms_log ORDER BY entity_id" | tee before-rows.txt
 
       - name: Replace the module with this branch and run setup:upgrade
         working-directory: magento
