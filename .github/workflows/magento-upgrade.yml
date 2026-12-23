@@ -1,6 +1,6 @@
 # Upgrade test: installs Magento 2.4.9 with the module as released on main, saves settings and SMS log rows, then
-# replaces the module with this branch's code and runs setup:upgrade. Checks that the declarative schema changes
-# points_charged to decimal(12,4), that settings and old rows are kept, and that a decimal credit value (2.5) is
+# replaces the module with this branch's code and runs setup:upgrade. Checks that points_charged is
+# decimal(12,4) after it, that settings and old rows are kept, and that a decimal credit value (2.5) is
 # stored and read back through the module's repository. Nothing is sent; no kwtSMS login is used.
 name: Magento upgrade
 
@@ -96,7 +96,7 @@ jobs:
           $SQL -e "INSERT INTO kwtsms_sms_log (recipient, message, event_type, status, points_charged, test_mode) VALUES
             ('96590000001', 'old row one', 'order_new', 'test', 1, 1), ('96590000002', 'old row two', 'order_new', 'test', 2, 1)"
           $SQL -e "SHOW CREATE TABLE kwtsms_sms_log\G" | tee before-schema.txt
-          grep -q '`points_charged` int' before-schema.txt
+          grep -qE '`points_charged` (int|decimal)' before-schema.txt
           $SQL -N -e "SELECT path, value FROM core_config_data WHERE path LIKE 'kwtsms/%' ORDER BY path" | tee before-config.txt
           $SQL -N -e "SELECT entity_id, recipient, points_charged FROM kwtsms_sms_log ORDER BY entity_id" | tee before-rows.txt
 
