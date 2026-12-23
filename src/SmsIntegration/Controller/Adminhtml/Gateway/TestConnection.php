@@ -12,6 +12,7 @@ namespace KwtSms\SmsIntegration\Controller\Adminhtml\Gateway;
 
 use Magento\Backend\App\Action;
 use Magento\Backend\App\Action\Context;
+use Magento\Framework\App\Action\HttpPostActionInterface;
 use Magento\Framework\Controller\Result\JsonFactory;
 use Magento\Framework\Controller\Result\Json;
 use KwtSms\SmsIntegration\Model\Api\Client as ApiClient;
@@ -21,12 +22,12 @@ use KwtSms\SmsIntegration\Model\GatewayDataFactory;
 use KwtSms\SmsIntegration\Model\ResourceModel\GatewayData as GatewayDataResource;
 use KwtSms\SmsIntegration\Model\ResourceModel\GatewayData\CollectionFactory as GatewayCollectionFactory;
 
-class TestConnection extends Action
+class TestConnection extends Action implements HttpPostActionInterface
 {
     /**
      * ACL resource identifier.
      */
-    const ADMIN_RESOURCE = 'KwtSms_SmsIntegration::config';
+    const ADMIN_RESOURCE = 'KwtSms_SmsIntegration::config_kwtsms';
 
     /**
      * @var JsonFactory

@@ -12,6 +12,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Names in SMS are sent without links and are cut to 30 characters.
 - The Login button checks the username and password in the form, before you save them.
 - More admin texts in Arabic.
+- kwtSMS error codes say what to do next.
 
 ### Fixed
 

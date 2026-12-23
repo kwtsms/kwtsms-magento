@@ -11,10 +11,11 @@ namespace KwtSms\SmsIntegration\Controller\Adminhtml\Log;
 
 use Magento\Backend\App\Action;
 use Magento\Backend\App\Action\Context;
+use Magento\Framework\App\Action\HttpPostActionInterface;
 use Magento\Framework\App\ResourceConnection;
 use Magento\Framework\Controller\Result\Redirect;
 
-class Clear extends Action
+class Clear extends Action implements HttpPostActionInterface
 {
     /**
      * ACL resource identifier.
