@@ -116,11 +116,13 @@ $formKey = $block->escapeHtml($block->getFormKey());
     </form>
 </div>
 
-<script>
+<?php
+$textCharacters = $block->escapeJs(__('Characters:'));
+$script = <<<script
 require(['jquery'], function($) {
     function updateCharCount(textareaId, countId) {
         var len = $(textareaId).val().length;
-        $(countId).text('<?= $block->escapeJs(__('Characters:')) ?> ' + len);
+        $(countId).text('{$textCharacters} ' + len);
     }
 
     updateCharCount('#message_en', '#message_en_count');
@@ -147,4 +149,6 @@ require(['jquery'], function($) {
         }
     });
 });
-</script>
+script;
+?>
+<?= /* @noEscape */ $secureRenderer->renderTag('script', [], $script, false) ?>

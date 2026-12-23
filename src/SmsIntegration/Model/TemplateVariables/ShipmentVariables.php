@@ -47,6 +47,8 @@ class ShipmentVariables
         $shipmentVars = [
             'tracking_number' => $firstTrack ? (string) $firstTrack->getTrackNumber() : 'N/A',
             'carrier_name'    => $firstTrack ? (string) $firstTrack->getTitle() : '',
+            // The template page offers this name.
+            'carrier_title'   => $firstTrack ? (string) $firstTrack->getTitle() : '',
         ];
 
         $orderVars = $this->orderVariables->resolve($shipment->getOrder());

@@ -21,6 +21,8 @@ use Magento\CatalogInventory\Model\ResourceModel\Stock\Item\Collection;
 use Magento\CatalogInventory\Model\ResourceModel\Stock\Item\CollectionFactory;
 use Magento\Framework\App\Config\ScopeConfigInterface;
 use Magento\Framework\FlagManager;
+use Magento\Store\Api\Data\StoreInterface;
+use Magento\Store\Model\StoreManagerInterface;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
 
@@ -90,7 +92,15 @@ class LowStockAlertTest extends TestCase
         $products->method('getById')->willReturn($product);
 
         $templates = $this->createMock(TemplateProcessor::class);
-        $templates->method('render')->willReturn('Low stock');
+        $templates->method('render')->willReturnCallback(static function (string $event, array $variables): string {
+            self::assertSame('Demo Store', $variables['store_name']);
+            return 'Low stock';
+        });
+
+        $store = $this->createMock(StoreInterface::class);
+        $store->method('getName')->willReturn('Demo Store');
+        $stores = $this->createMock(StoreManagerInterface::class);
+        $stores->method('getDefaultStoreView')->willReturn($store);
 
         $sender = $this->createMock(SmsSender::class);
         $sender->method('send')->willReturnCallback(function ($phone, $text, $event, $id) use ($stopAtSend) {
@@ -118,7 +128,8 @@ class LowStockAlertTest extends TestCase
             $products,
             $this->createMock(ScopeConfigInterface::class),
             new NullLogger(),
-            $flags
+            $flags,
+            $stores
         );
         $cron->execute();
     }

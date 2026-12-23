@@ -56,6 +56,16 @@
         </arguments>
     </virtualType>
 
+    <!-- Credentials are kept out of the shared config dump -->
+    <type name="Magento\Config\Model\Config\TypePool">
+        <arguments>
+            <argument name="sensitive" xsi:type="array">
+                <item name="kwtsms/gateway/username" xsi:type="string">1</item>
+                <item name="kwtsms/gateway/password" xsi:type="string">1</item>
+            </argument>
+        </arguments>
+    </type>
+
     <!-- Logger (use Magento's default logger, no custom handler needed for MVP) -->
     <type name="KwtSms\SmsIntegration\Model\SmsSender">
         <arguments>

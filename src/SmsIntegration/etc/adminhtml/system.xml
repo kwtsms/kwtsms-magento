@@ -27,7 +27,7 @@
                 <field id="test_mode" translate="label comment" type="select" sortOrder="20" showInDefault="1" showInWebsite="1" showInStore="1">
                     <label>Test Mode</label>
                     <source_model>Magento\Config\Model\Config\Source\Yesno</source_model>
-                    <comment>When enabled, SMS will be queued in kwtSMS but not delivered. Credits are recoverable.</comment>
+                    <comment>When enabled, SMS will be queued in kwtSMS but not delivered. Credits are held until you delete the message from the Sending Queue in your kwtSMS account.</comment>
                 </field>
                 <field id="debug" translate="label comment" type="select" sortOrder="30" showInDefault="1" showInWebsite="1" showInStore="1">
                     <label>Debug Logging</label>

@@ -20,6 +20,7 @@ use Magento\CatalogInventory\Model\ResourceModel\Stock\Item\CollectionFactory as
 use Magento\Framework\App\Config\ScopeConfigInterface;
 use Magento\Framework\FlagManager;
 use Magento\Store\Model\ScopeInterface;
+use Magento\Store\Model\StoreManagerInterface;
 use Psr\Log\LoggerInterface;
 
 class LowStockAlert
@@ -67,6 +68,11 @@ class LowStockAlert
     private FlagManager $flagManager;
 
     /**
+     * @var StoreManagerInterface
+     */
+    private StoreManagerInterface $storeManager;
+
+    /**
      * @param Config $config
      * @param SmsSender $smsSender
      * @param TemplateProcessor $templateProcessor
@@ -75,6 +81,7 @@ class LowStockAlert
      * @param ScopeConfigInterface $scopeConfig
      * @param LoggerInterface $logger
      * @param FlagManager $flagManager
+     * @param StoreManagerInterface $storeManager
      */
     public function __construct(
         Config $config,
@@ -84,7 +91,8 @@ class LowStockAlert
         ProductRepositoryInterface $productRepository,
         ScopeConfigInterface $scopeConfig,
         LoggerInterface $logger,
-        FlagManager $flagManager
+        FlagManager $flagManager,
+        StoreManagerInterface $storeManager
     ) {
         $this->config = $config;
         $this->smsSender = $smsSender;
@@ -94,6 +102,7 @@ class LowStockAlert
         $this->scopeConfig = $scopeConfig;
         $this->logger = $logger;
         $this->flagManager = $flagManager;
+        $this->storeManager = $storeManager;
     }
 
     /**
@@ -139,6 +148,9 @@ class LowStockAlert
             $alerted = array_values(array_intersect((array) $this->flagManager->getFlagData(self::FLAG_ALERTED), $lowIds));
             $this->flagManager->saveFlag(self::FLAG_ALERTED, $alerted);
 
+            $defaultStore = $this->storeManager->getDefaultStoreView();
+            $storeName = $defaultStore ? (string) $defaultStore->getName() : '';
+
             foreach ($collection as $stockItem) {
                 $productId = (int) $stockItem->getProductId();
                 if (in_array($productId, $alerted, true)) {
@@ -155,6 +167,7 @@ class LowStockAlert
                     'product_name' => $productName,
                     'product_sku'  => $productSku ?? '',
                     'stock_qty'    => (int) $stockItem->getQty(),
+                    'store_name'   => $storeName,
                 ];
 
                 $message = $this->templateProcessor->render('admin_low_stock', $variables);

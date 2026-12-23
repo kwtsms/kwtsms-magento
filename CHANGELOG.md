@@ -7,12 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-### Security
+### Changed
 
 - Names in SMS are sent without links and are cut to 30 characters.
+- The Login button checks the username and password in the form, before you save them.
+- More admin texts in Arabic.
 
 ### Fixed
 
+- Templates: {{carrier_title}} in the shipping SMS and {{store_name}} in the low stock SMS are filled in.
+- Bug fixes.
 - The low stock SMS is sent once for each product, until the product is restocked.
 
 ## [1.1.3] - 2026-12-20
