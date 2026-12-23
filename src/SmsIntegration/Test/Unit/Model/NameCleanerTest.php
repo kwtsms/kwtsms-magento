@@ -36,6 +36,8 @@ class NameCleanerTest extends TestCase
             $this->assertSame('evil com', NameCleaner::person($value));
             $this->assertSame('evil com', NameCleaner::title($value));
         }
+        $this->assertSame('evil. x com', NameCleaner::title('evil.{x}com'));
+        $this->assertSame('evil x com', NameCleaner::person('evil.{x}com'));
         foreach (['H&M', 'Item #5'] as $value) {
             $this->assertSame($value, NameCleaner::title($value));
         }
