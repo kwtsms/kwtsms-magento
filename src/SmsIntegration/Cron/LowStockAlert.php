@@ -166,14 +166,25 @@ class LowStockAlert
                 $alerted[] = $productId;
                 $this->flagManager->saveFlag(self::FLAG_ALERTED, $alerted);
 
+                $mayHaveSent = false;
                 foreach ($adminPhones as $adminPhone) {
-                    $this->smsSender->send(
+                    $result = $this->smsSender->send(
                         $adminPhone,
                         $message,
                         'admin_low_stock',
                         (string) $productId,
                         'product'
                     );
+                    // No attempt, or an ERR answer: kwtSMS did not take the message.
+                    $mayHaveSent = $mayHaveSent || $result['sent'] > 0
+                        || ($result['failed'] > 0 && !str_starts_with((string) $result['error'], 'ERR'));
+                }
+
+                if (!$mayHaveSent) {
+                    // Nothing went out, so the next run tries again.
+                    array_pop($alerted);
+                    $this->flagManager->saveFlag(self::FLAG_ALERTED, $alerted);
+                    continue;
                 }
 
                 $alertCount++;

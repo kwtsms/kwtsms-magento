@@ -40,6 +40,13 @@ class LowStockAlertTest extends TestCase
      */
     private array $sent = [];
 
+    /**
+     * Answer of the sender.
+     *
+     * @var array
+     */
+    private array $answer = ['sent' => 1, 'failed' => 0, 'error' => null];
+
     private function runCron(array $lowIds, bool $stopAtSend = false): void
     {
         $config = $this->createMock(Config::class);
@@ -91,7 +98,7 @@ class LowStockAlertTest extends TestCase
             if ($stopAtSend) {
                 throw new \RuntimeException('stopped');
             }
-            return [];
+            return $this->answer;
         });
 
         $flags = $this->createMock(FlagManager::class);
@@ -127,6 +134,18 @@ class LowStockAlertTest extends TestCase
 
         $this->runCron([1, 2, 3]);
         $this->assertSame([1, 2, 3, 1], $this->sent);
+    }
+
+    public function testAlertsAgainWhenNothingWasSent(): void
+    {
+        $this->answer = ['sent' => 0, 'failed' => 0, 'error' => 'Account balance is zero.'];
+        $this->runCron([1]);
+        $this->answer = ['sent' => 0, 'failed' => 1, 'error' => 'ERR010: No balance'];
+        $this->runCron([1]);
+        $this->answer = ['sent' => 0, 'failed' => 1, 'error' => 'System error: timeout'];
+        $this->runCron([1]);
+        $this->runCron([1]);
+        $this->assertSame([1, 1, 1], $this->sent);
     }
 
     public function testAStoppedRunDoesNotSendTheSameProductAgain(): void
