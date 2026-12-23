@@ -29,6 +29,18 @@ class NameCleanerTest extends TestCase
         $this->assertSame('Dr Ali', NameCleaner::person('Dr. Ali'));
     }
 
+    public function testHiddenLinks(): void
+    {
+        $hidden = ['evil&#46;com', 'evil&amp;#46;com', 'evil&amp;amp;amp;amp;amp;amp;#8203;.com', 'evil&period;com', "evil\u{200B}.com", "evil\u{1F600}.com", "evil\u{3002}com"];
+        foreach ($hidden as $value) {
+            $this->assertSame('evil com', NameCleaner::person($value));
+            $this->assertSame('evil com', NameCleaner::title($value));
+        }
+        foreach (['H&M', 'Item #5'] as $value) {
+            $this->assertSame($value, NameCleaner::title($value));
+        }
+    }
+
     public function testProductNames(): void
     {
         $this->assertSame('Water 1.5 L', NameCleaner::title('Water 1.5 L'));
