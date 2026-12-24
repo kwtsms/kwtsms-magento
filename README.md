@@ -43,7 +43,13 @@ free API testing and credits that do not expire.
 
 ## Installation
 
-### With Composer
+### With Composer (Adobe Commerce Marketplace)
+
+1. Get the free extension from the
+   [Adobe Commerce Marketplace](https://commercemarketplace.adobe.com/kwtsms-module-sms-integration.html).
+2. Use the access keys of the same Marketplace account for `repo.magento.com`
+   ([how to get them](https://experienceleague.adobe.com/en/docs/commerce-operations/installation-guide/prerequisites/authentication-keys)).
+3. Run in your Magento folder:
 
 ```bash
 composer require kwtsms/module-sms-integration
@@ -53,9 +59,9 @@ bin/magento setup:di:compile
 bin/magento cache:flush
 ```
 
-### Manual
+### Manual (GitHub)
 
-1. Copy `src/SmsIntegration/` to `app/code/KwtSms/SmsIntegration/`.
+1. Download the [latest release](https://github.com/kwtsms/kwtsms-magento/releases/latest) and copy `src/SmsIntegration/` to `app/code/KwtSms/SmsIntegration/`.
 2. Run the same `bin/magento` commands as above, from `module:enable` on.
 
 ## Setup
