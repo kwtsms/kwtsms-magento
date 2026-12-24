@@ -215,7 +215,8 @@ class SmsSender
 
         // ---- 5. Balance check (once, from cache; refreshes if > 24h stale) ----
 
-        $balance = $this->getAvailableBalance();
+        // a shopper waits for a send with a time limit: no second call for the balance
+        $balance = $this->getAvailableBalance($timeout === null);
         if ($balance !== null && $balance <= 0) {
             $result['error'] = 'Account balance is zero. Recharge at kwtsms.com before sending.';
             $this->logger->warning('kwtSMS: ' . $result['error']);
@@ -315,7 +316,7 @@ class SmsSender
      * Get available balance from local cache.
      * If cache is null or older than 24 hours, refreshes from /balance/ API.
      */
-    private function getAvailableBalance(): ?float
+    private function getAvailableBalance(bool $refresh): ?float
     {
         $raw = $this->getGatewayValue(GatewayDataInterface::TYPE_BALANCE);
         $syncedAt = $this->getGatewaySyncedAt(GatewayDataInterface::TYPE_BALANCE);
@@ -324,7 +325,7 @@ class SmsSender
             || ($syncedAt === null)
             || (strtotime($syncedAt) < strtotime('-24 hours'));
 
-        if ($isStale) {
+        if ($isStale && $refresh) {
             $fresh = $this->refreshBalanceFromApi();
             if ($fresh !== null) {
                 return $fresh;
