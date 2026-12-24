@@ -30,7 +30,7 @@ $om->get(\Magento\Framework\App\Config\ReinitableConfigInterface::class)->reinit
 $repo = $om->get(\Magento\Catalog\Api\ProductRepositoryInterface::class);
 $sku = 'slow-' . uniqid();
 $product = $om->create(\Magento\Catalog\Api\Data\ProductInterface::class);
-$product->setSku($sku)->setName('Test product')->setAttributeSetId(4)
+$product->setSku($sku)->setName('Test product ' . $sku)->setAttributeSetId(4)
     ->setTypeId('simple')->setPrice(5)->setStatus(1)->setVisibility(4)->setWebsiteIds([1])
     ->setStockData(['use_config_manage_stock' => 0, 'manage_stock' => 0, 'qty' => 100, 'is_in_stock' => 1]);
 $repo->save($product);
