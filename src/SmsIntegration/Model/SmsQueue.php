@@ -14,6 +14,7 @@ declare(strict_types=1);
 namespace KwtSms\SmsIntegration\Model;
 
 use KwtSms\SmsIntegration\Api\Data\SmsLogInterface;
+use KwtSms\SmsIntegration\Model\Phone\Normalizer;
 use KwtSms\SmsIntegration\Model\ResourceModel\SmsLog as SmsLogResource;
 
 class SmsQueue
@@ -31,6 +32,12 @@ class SmsQueue
     /** Time limit of one API call, in seconds, when the shopper waits for it. */
     private const REQUEST_LIMIT = 5;
 
+    /** After a call without an answer, the next call in the shopper's request waits this long. */
+    private const SILENT_SECONDS = 60;
+
+    /** One customer number gets at most this many SMS in one hour. Admin alerts are not counted. */
+    private const MAX_PER_NUMBER = 10;
+
     /**
      * @var SmsSender
      */
@@ -47,23 +54,31 @@ class SmsQueue
     private Config $config;
 
     /**
-     * @var bool
+     * @var Normalizer
      */
-    private bool $gatewaySilent = false;
+    private Normalizer $normalizer;
+
+    /**
+     * @var int
+     */
+    private int $silentSince = 0;
 
     /**
      * @param SmsSender $smsSender
      * @param SmsLogResource $smsLogResource
      * @param Config $config
+     * @param Normalizer $normalizer
      */
     public function __construct(
         SmsSender $smsSender,
         SmsLogResource $smsLogResource,
-        Config $config
+        Config $config,
+        Normalizer $normalizer
     ) {
         $this->smsSender = $smsSender;
         $this->smsLogResource = $smsLogResource;
         $this->config = $config;
+        $this->normalizer = $normalizer;
     }
 
     /**
@@ -91,16 +106,25 @@ class SmsQueue
         if (!$config->isEnabled()) {
             return;
         }
+        $reason = null;
+        if (!str_starts_with($eventType, 'admin_')
+            && $this->countLastHour($recipient, $config->getDefaultCountryCode()) >= self::MAX_PER_NUMBER
+        ) {
+            $reason = 'Not sent: this number got ' . self::MAX_PER_NUMBER . ' SMS in the last hour.';
+        }
         $cronAlive = $this->isCronAlive();
-        if ($cronAlive || $this->gatewaySilent) {
+        if (!$cronAlive && time() - $this->silentSince < self::SILENT_SECONDS) {
+            $reason = $reason ?? 'Not sent: kwtSMS did not answer the call before.';
+        }
+        if ($cronAlive || $reason !== null) {
             $this->smsLogResource->getConnection()->insert($this->smsLogResource->getMainTable(), [
                 SmsLogInterface::RECIPIENT => $recipient,
                 SmsLogInterface::MESSAGE => $message,
                 SmsLogInterface::EVENT_TYPE => $eventType,
-                SmsLogInterface::STATUS => $cronAlive
+                SmsLogInterface::STATUS => $reason === null
                     ? SmsLogInterface::STATUS_QUEUED
                     : SmsLogInterface::STATUS_SKIPPED,
-                SmsLogInterface::ERROR_CODE => $cronAlive ? null : 'Not sent: kwtSMS did not answer the call before.',
+                SmsLogInterface::ERROR_CODE => $reason,
                 SmsLogInterface::RELATED_ENTITY_ID => $relatedEntityId,
                 SmsLogInterface::RELATED_ENTITY_TYPE => $relatedEntityType,
                 SmsLogInterface::TEST_MODE => $config->isTestMode() ? 1 : 0,
@@ -117,7 +141,7 @@ class SmsQueue
             $storeId,
             self::REQUEST_LIMIT
         );
-        $this->gatewaySilent = !empty($result['no_answer']);
+        $this->silentSince = empty($result['no_answer']) ? 0 : time();
     }
 
     /**
@@ -163,7 +187,10 @@ class SmsQueue
                 $db->delete($table, ['entity_id = ?' => (int) $row['entity_id']]);
             } else {
                 $db->update($table, [
-                    SmsLogInterface::STATUS => SmsLogInterface::STATUS_FAILED,
+                    // sent, but SmsSender could not save its log row: keep this one, never as "failed"
+                    SmsLogInterface::STATUS => empty($result['success'])
+                        ? SmsLogInterface::STATUS_FAILED
+                        : SmsLogInterface::STATUS_SENT,
                     SmsLogInterface::ERROR_CODE => mb_substr((string) ($result['error'] ?? ''), 0, 255),
                 ], ['entity_id = ?' => (int) $row['entity_id']]);
             }
@@ -172,6 +199,30 @@ class SmsQueue
                 break;
             }
         }
+    }
+
+    /**
+     * Count the SMS of one number in the last hour, queued ones too, without the ones that were not sent.
+     *
+     * @param string $recipient
+     * @param string $countryCode
+     * @return int
+     */
+    private function countLastHour(string $recipient, string $countryCode): int
+    {
+        // a queued row has the number as typed, a sent row has it with the country code
+        $phone = $this->normalizer->normalize(trim($recipient), $countryCode);
+        $numbers = array_unique(array_filter([$recipient, $phone->isValid() ? $phone->getNormalized() : null]));
+        $db = $this->smsLogResource->getConnection();
+
+        return (int) $db->fetchOne(
+            $db->select()
+                ->from($this->smsLogResource->getMainTable(), [new \Zend_Db_Expr('COUNT(*)')])
+                ->where('created_at > NOW() - INTERVAL 1 HOUR')
+                ->where('recipient IN (?)', $numbers)
+                ->where('status <> ?', SmsLogInterface::STATUS_SKIPPED)
+                ->where("event_type NOT LIKE 'admin%'")
+        );
     }
 
     /**

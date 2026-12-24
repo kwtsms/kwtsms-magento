@@ -97,4 +97,34 @@ $recorder->silent = true;
 $queue->run();
 $check('no answer: one try, the rest stays queued', count($sent()) === 1 && $count('failed') === 1 && $count('queued') === 2);
 $db->delete($table);
+
+$writer = $om->get(\Magento\Framework\App\Config\Storage\WriterInterface::class);
+$writer->save('kwtsms/general/enabled', '1');
+$om->get(\Magento\Framework\App\Config\ReinitableConfigInterface::class)->reinit();
+$jobs = $db->getTableName('cron_schedule');
+$now = new \Zend_Db_Expr('NOW()');
+$db->delete($jobs, ['job_code = ?' => SmsQueue::JOB_CODE]);
+
+file_put_contents($file, '');
+$queue->send('50000000', 'first', 'order_new');
+$queue->send('50000001', 'second', 'order_new');
+$check('no cron and no answer: the next SMS makes no call', $sent() === ['first'] && $count('skipped') === 1);
+\Closure::bind(function (): void {
+    $this->silentSince = time() - 61;
+}, $queue, SmsQueue::class)();
+$queue->send('50000002', 'third', 'order_new');
+$check('one minute later it calls again', $sent() === ['first', 'third']);
+
+$db->delete($table);
+$db->insert($jobs, ['job_code' => SmsQueue::JOB_CODE, 'status' => 'success', 'created_at' => $now,
+    'scheduled_at' => $now, 'finished_at' => $now]);
+$db->insert($table, ['recipient' => '96550000000', 'message' => 'sent', 'event_type' => 'order_new', 'status' => 'sent']);
+for ($i = 1; $i <= 12; $i++) {
+    $queue->send('50000000', "cap-$i", 'order_new');
+    $queue->send('50000009', "admin-$i", 'admin_new_order');
+}
+$queue->send('50000003', 'other', 'order_new');
+$check('one number gets 10 SMS in one hour, admin alerts all go', $count('queued') === 9 + 12 + 1 && $count('skipped') === 3);
+$db->delete($table);
+$db->delete($jobs, ['job_code = ?' => SmsQueue::JOB_CODE]);
 exit($failures === 0 ? 0 : 1);
