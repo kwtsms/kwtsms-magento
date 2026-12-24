@@ -66,7 +66,6 @@ class ApiClientTest extends TestCase
         ]);
         $body = curl_exec($ch);
         $httpCode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
-        curl_close($ch);
 
         $this->assertNotFalse($body, 'API request failed (network error)');
         // kwtSMS returns non-200 for errors (400, 403, 406), still valid JSON
