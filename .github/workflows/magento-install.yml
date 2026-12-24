@@ -148,6 +148,7 @@ jobs:
           php bin/magento cron:run --group default; sleep 65; php bin/magento cron:run --group default
           mysql -h 127.0.0.1 -u root -pci magento -e "SELECT job_code, status, finished_at FROM cron_schedule WHERE job_code='kwtsms_send_queue' AND status<>'pending'"
           php "$P" "cron running" 1
+          php bin/magento config:set kwtsms/admin_alerts/phone_numbers ""
 
       # real orders through invoice, shipment, hold and cancel with SmsSender recorded (nothing
       # sent): one SMS per customer-visible change, never a second status SMS.

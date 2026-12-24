@@ -15,7 +15,6 @@ namespace KwtSms\SmsIntegration\Model;
 
 use KwtSms\SmsIntegration\Api\Data\SmsLogInterface;
 use KwtSms\SmsIntegration\Model\ResourceModel\SmsLog as SmsLogResource;
-use Psr\Log\LoggerInterface;
 
 class SmsQueue
 {
@@ -48,11 +47,6 @@ class SmsQueue
     private Config $config;
 
     /**
-     * @var LoggerInterface
-     */
-    private LoggerInterface $logger;
-
-    /**
      * @var bool
      */
     private bool $gatewaySilent = false;
@@ -61,18 +55,15 @@ class SmsQueue
      * @param SmsSender $smsSender
      * @param SmsLogResource $smsLogResource
      * @param Config $config
-     * @param LoggerInterface $logger
      */
     public function __construct(
         SmsSender $smsSender,
         SmsLogResource $smsLogResource,
-        Config $config,
-        LoggerInterface $logger
+        Config $config
     ) {
         $this->smsSender = $smsSender;
         $this->smsLogResource = $smsLogResource;
         $this->config = $config;
-        $this->logger = $logger;
     }
 
     /**
@@ -100,23 +91,20 @@ class SmsQueue
         if (!$config->isEnabled()) {
             return;
         }
-        if ($this->isCronAlive()) {
+        $cronAlive = $this->isCronAlive();
+        if ($cronAlive || $this->gatewaySilent) {
             $this->smsLogResource->getConnection()->insert($this->smsLogResource->getMainTable(), [
                 SmsLogInterface::RECIPIENT => $recipient,
                 SmsLogInterface::MESSAGE => $message,
                 SmsLogInterface::EVENT_TYPE => $eventType,
-                SmsLogInterface::STATUS => SmsLogInterface::STATUS_QUEUED,
+                SmsLogInterface::STATUS => $cronAlive
+                    ? SmsLogInterface::STATUS_QUEUED
+                    : SmsLogInterface::STATUS_SKIPPED,
+                SmsLogInterface::ERROR_CODE => $cronAlive ? null : 'Not sent: kwtSMS did not answer the call before.',
                 SmsLogInterface::RELATED_ENTITY_ID => $relatedEntityId,
                 SmsLogInterface::RELATED_ENTITY_TYPE => $relatedEntityType,
                 SmsLogInterface::TEST_MODE => $config->isTestMode() ? 1 : 0,
                 SmsLogInterface::STORE_ID => $storeId,
-            ]);
-            return;
-        }
-        if ($this->gatewaySilent) {
-            $this->logger->warning('kwtSMS: SMS not sent, no answer from kwtSMS in this request', [
-                'event' => $eventType,
-                'entity' => $relatedEntityId,
             ]);
             return;
         }
