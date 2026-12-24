@@ -106,9 +106,12 @@ class SmsQueue
         if (!$config->isEnabled()) {
             return;
         }
+        // one form of the number in the log, so that the limit per number counts every way to write it
+        $phone = $this->normalizer->normalize(trim($recipient), $config->getDefaultCountryCode());
+        $recipient = $phone->isValid() ? $phone->getNormalized() : $recipient;
         $reason = null;
         if (!str_starts_with($eventType, 'admin_')
-            && $this->countLastHour($recipient, $config->getDefaultCountryCode()) >= self::MAX_PER_NUMBER
+            && $this->countLastHour($recipient) >= self::MAX_PER_NUMBER
         ) {
             $reason = 'Not sent: this number got ' . self::MAX_PER_NUMBER . ' SMS in the last hour.';
         }
@@ -205,21 +208,17 @@ class SmsQueue
      * Count the SMS of one number in the last hour, queued ones too, without the ones that were not sent.
      *
      * @param string $recipient
-     * @param string $countryCode
      * @return int
      */
-    private function countLastHour(string $recipient, string $countryCode): int
+    private function countLastHour(string $recipient): int
     {
-        // a queued row has the number as typed, a sent row has it with the country code
-        $phone = $this->normalizer->normalize(trim($recipient), $countryCode);
-        $numbers = array_unique(array_filter([$recipient, $phone->isValid() ? $phone->getNormalized() : null]));
         $db = $this->smsLogResource->getConnection();
 
         return (int) $db->fetchOne(
             $db->select()
                 ->from($this->smsLogResource->getMainTable(), [new \Zend_Db_Expr('COUNT(*)')])
                 ->where('created_at > NOW() - INTERVAL 1 HOUR')
-                ->where('recipient IN (?)', $numbers)
+                ->where('recipient = ?', $recipient)
                 ->where('status <> ?', SmsLogInterface::STATUS_SKIPPED)
                 ->where("event_type NOT LIKE 'admin%'")
         );

@@ -120,11 +120,11 @@ $db->insert($jobs, ['job_code' => SmsQueue::JOB_CODE, 'status' => 'success', 'cr
     'scheduled_at' => $now, 'finished_at' => $now]);
 $db->insert($table, ['recipient' => '96550000000', 'message' => 'sent', 'event_type' => 'order_new', 'status' => 'sent']);
 for ($i = 1; $i <= 12; $i++) {
-    $queue->send('50000000', "cap-$i", 'order_new');
+    $queue->send(['50000000', '+965 5000 0000', '0096550000000'][$i % 3], "cap-$i", 'order_new');
     $queue->send('50000009', "admin-$i", 'admin_new_order');
 }
 $queue->send('50000003', 'other', 'order_new');
-$check('one number gets 10 SMS in one hour, admin alerts all go', $count('queued') === 9 + 12 + 1 && $count('skipped') === 3);
+$check('one number, written in 3 ways, gets 10 SMS in one hour, admin alerts all go', $count('queued') === 9 + 12 + 1 && $count('skipped') === 3);
 $db->delete($table);
 $db->delete($jobs, ['job_code = ?' => SmsQueue::JOB_CODE]);
 exit($failures === 0 ? 0 : 1);
