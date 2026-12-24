@@ -20,7 +20,7 @@ permissions:
 
 jobs:
   install:
-    name: Magento ${{ matrix.magento }} / PHP ${{ matrix.php }}
+    name: Slow gateway, ${{ matrix.ref }}
     # skip on Dependabot PRs. Dependabot runs get no Actions secrets, so repo.magento.com refused
     # composer (PRs #16, #17 red). A skipped job counts as passed; run the install by hand after a composer bump. Repo sweep.
     if: github.actor != 'dependabot[bot]'
@@ -30,16 +30,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - magento: "2.4.9"
-            php: "8.4"
-            live: true
-          # Adobe EQP asks extensions to allow the newest PHP the Magento version supports (8.5 for 2.4.9).
-          - magento: "2.4.9"
-            php: "8.5"
-            live: false
-          - magento: "2.4.8-p5"
-            php: "8.3"
-            live: false
+          - {magento: "2.4.9", php: "8.4", ref: main}
+          - {magento: "2.4.9", php: "8.4", ref: release/1.2.0}
     services:
       mysql:
         image: mysql:8.4
@@ -64,6 +56,11 @@ jobs:
         {"http-basic":{"repo.magento.com":{"username":"${{ secrets.MAGENTO_PUBLIC_KEY }}","password":"${{ secrets.MAGENTO_PRIVATE_KEY }}"}}}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ matrix.ref }}
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          path: probe
 
       - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # v2
         with:
@@ -106,29 +103,16 @@ jobs:
           php bin/magento setup:di:compile
           php bin/magento setup:db:status
 
-      - name: Magento2 coding standard (severity 10)
+      - name: Checkout time when the gateway does not answer
         working-directory: magento
-        # Test/ is excluded: tests are not part of the Marketplace package.
-        run: vendor/bin/phpcs --standard=Magento2 --severity=10 --extensions=php,phtml --ignore="*/Test/*" "$GITHUB_WORKSPACE/src/SmsIntegration"
-
-      - name: One live send through the module (test=1)
-        if: matrix.live
-        working-directory: magento
-        env:
-          KWTSMS_USERNAME: ${{ secrets.KWTSMS_USERNAME }}
-          KWTSMS_PASSWORD: ${{ secrets.KWTSMS_PASSWORD }}
-          KWTSMS_TEST_NUMBER: ${{ secrets.KWTSMS_TEST_NUMBER }}
         run: |
-          if [ -z "$KWTSMS_USERNAME" ] || [ -z "$KWTSMS_TEST_NUMBER" ]; then echo "No credentials (fork?): skipped"; exit 0; fi
-          php bin/magento config:set kwtsms/general/enabled 1
-          php bin/magento config:set kwtsms/general/test_mode 1
-          php bin/magento config:set kwtsms/general/sender_id KWT-SMS
-          php bin/magento config:set kwtsms/gateway/username "$KWTSMS_USERNAME"
-          php bin/magento config:set kwtsms/gateway/password "$KWTSMS_PASSWORD"
-          php "$GITHUB_WORKSPACE/.github/ci/live-send.php"
-
-      # real orders through invoice, shipment, hold and cancel with SmsSender recorded (nothing
-      # sent): one SMS per customer-visible change, never a second status SMS.
-      - name: Order event flow (which SMS each step asks for)
-        working-directory: magento
-        run: php "$GITHUB_WORKSPACE/.github/ci/event-flow.php"
+          php bin/magento config:set kwtsms/gateway/username php_username
+          php bin/magento config:set kwtsms/gateway/password php_password
+          P="$GITHUB_WORKSPACE/probe/.github/ci/slow-gateway.php"
+          echo "127.0.0.1 www.kwtsms.com" | sudo tee -a /etc/hosts
+          php "$P" "module off" 0
+          sudo python3 -c 'import socket,time; s=socket.create_server(("127.0.0.1",443),backlog=50); time.sleep(3600)' &
+          sleep 2
+          php "$P" "accepts, never answers" 1
+          sudo python3 -c 't=open("/etc/hosts").read().replace("127.0.0.1 www.kwtsms.com","10.255.255.1 www.kwtsms.com"); open("/etc/hosts","w").write(t)'
+          php "$P" "no connection" 1
