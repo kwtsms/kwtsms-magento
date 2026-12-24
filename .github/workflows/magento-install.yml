@@ -127,12 +127,6 @@ jobs:
           php bin/magento config:set kwtsms/gateway/password "$KWTSMS_PASSWORD"
           php "$GITHUB_WORKSPACE/.github/ci/live-send.php"
 
-      # real orders through invoice, shipment, hold and cancel with SmsSender recorded (nothing
-      # sent): one SMS per customer-visible change, never a second status SMS.
-      - name: Order event flow (which SMS each step asks for)
-        working-directory: magento
-        run: php "$GITHUB_WORKSPACE/.github/ci/event-flow.php"
-
       # no message twice, none after one hour, and a stop when the gateway does not answer.
       - name: SMS queue
         working-directory: magento
@@ -154,3 +148,9 @@ jobs:
           php bin/magento cron:run --group default; sleep 65; php bin/magento cron:run --group default
           mysql -h 127.0.0.1 -u root -pci magento -e "SELECT job_code, status, finished_at FROM cron_schedule WHERE job_code='kwtsms_send_queue' AND status<>'pending'"
           php "$P" "cron running" 1
+
+      # real orders through invoice, shipment, hold and cancel with SmsSender recorded (nothing
+      # sent): one SMS per customer-visible change, never a second status SMS.
+      - name: Order event flow (which SMS each step asks for)
+        working-directory: magento
+        run: php "$GITHUB_WORKSPACE/.github/ci/event-flow.php"
