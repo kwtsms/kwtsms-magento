@@ -124,7 +124,8 @@ class Client
         string $mobile,
         string $message,
         bool $testMode = false,
-        ?int $storeId = null
+        ?int $storeId = null,
+        int $timeout = self::TIMEOUT
     ): array {
         // Split mobile string into individual numbers
         $numbers = array_filter(array_map('trim', explode(',', $mobile)));
@@ -136,7 +137,7 @@ class Client
 
         // Single batch: 1-200 numbers, one API call
         if ($count <= self::BATCH_SIZE) {
-            return $this->sendBatch($sender, implode(',', $numbers), $message, $testMode, $storeId);
+            return $this->sendBatch($sender, implode(',', $numbers), $message, $testMode, $storeId, $timeout);
         }
 
         // Multi-batch: 200+ numbers, chunk and send with delay
@@ -158,7 +159,7 @@ class Client
             }
 
             try {
-                $response = $this->sendBatch($sender, implode(',', $chunk), $message, $testMode, $storeId);
+                $response = $this->sendBatch($sender, implode(',', $chunk), $message, $testMode, $storeId, $timeout);
 
                 if (isset($response['result']) && $response['result'] === 'OK') {
                     $aggregated['numbers'] += (int) ($response['numbers'] ?? count($chunk));
@@ -214,7 +215,8 @@ class Client
         string $mobile,
         string $message,
         bool $testMode,
-        ?int $storeId
+        ?int $storeId,
+        int $timeout
     ): array {
         $config = $this->config->forStore($storeId);
         $params = [
@@ -229,7 +231,7 @@ class Client
             $params['test'] = 1;
         }
 
-        return $this->doRequest('send', $params);
+        return $this->doRequest('send', $params, $timeout);
     }
 
     /**
@@ -254,7 +256,7 @@ class Client
      * Execute an API request. HTTPS POST with JSON body.
      * Never logs credentials.
      */
-    private function doRequest(string $endpoint, array $params): array
+    private function doRequest(string $endpoint, array $params, int $timeout = self::TIMEOUT): array
     {
         $url = self::BASE_URL . '/' . $endpoint . '/';
 
@@ -264,8 +266,8 @@ class Client
             $curl->addHeader('Accept', 'application/json');
             // identify the extension and its version to kwtSMS.
             $curl->addHeader('User-Agent', $this->getUserAgent());
-            $curl->setTimeout(self::TIMEOUT);
-            $curl->setOption(CURLOPT_CONNECTTIMEOUT, self::CONNECT_TIMEOUT);
+            $curl->setTimeout($timeout);
+            $curl->setOption(CURLOPT_CONNECTTIMEOUT, min($timeout, self::CONNECT_TIMEOUT));
             $curl->post($url, json_encode($params));
 
             $responseBody = $curl->getBody();

@@ -6,7 +6,7 @@
  * Overrides the {{total}} variable with the credit memo grand total
  * instead of the original order total.
  *
- * @see \KwtSms\SmsIntegration\Model\SmsSender
+ * @see \KwtSms\SmsIntegration\Model\SmsQueue
  * @see \KwtSms\SmsIntegration\Model\TemplateProcessor
  */
 declare(strict_types=1);
@@ -14,7 +14,7 @@ declare(strict_types=1);
 namespace KwtSms\SmsIntegration\Observer;
 
 use KwtSms\SmsIntegration\Model\Config;
-use KwtSms\SmsIntegration\Model\SmsSender;
+use KwtSms\SmsIntegration\Model\SmsQueue;
 use KwtSms\SmsIntegration\Model\TemplateProcessor;
 use KwtSms\SmsIntegration\Model\TemplateVariables\OrderVariables;
 use Magento\Framework\Event\Observer;
@@ -29,9 +29,9 @@ class CreditmemoSaveAfter implements ObserverInterface
     private Config $config;
 
     /**
-     * @var SmsSender
+     * @var SmsQueue
      */
-    private SmsSender $smsSender;
+    private SmsQueue $smsQueue;
 
     /**
      * @var TemplateProcessor
@@ -50,20 +50,20 @@ class CreditmemoSaveAfter implements ObserverInterface
 
     /**
      * @param Config $config
-     * @param SmsSender $smsSender
+     * @param SmsQueue $smsQueue
      * @param TemplateProcessor $templateProcessor
      * @param OrderVariables $orderVariables
      * @param LoggerInterface $logger
      */
     public function __construct(
         Config $config,
-        SmsSender $smsSender,
+        SmsQueue $smsQueue,
         TemplateProcessor $templateProcessor,
         OrderVariables $orderVariables,
         LoggerInterface $logger
     ) {
         $this->config = $config;
-        $this->smsSender = $smsSender;
+        $this->smsQueue = $smsQueue;
         $this->templateProcessor = $templateProcessor;
         $this->orderVariables = $orderVariables;
         $this->logger = $logger;
@@ -106,7 +106,7 @@ class CreditmemoSaveAfter implements ObserverInterface
             $message = $this->templateProcessor->render('order_refunded', $variables, $storeLocale);
 
             if ($message !== null) {
-                $this->smsSender->send(
+                $this->smsQueue->send(
                     $phone,
                     $message,
                     'order_refunded',

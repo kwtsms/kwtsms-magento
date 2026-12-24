@@ -6,7 +6,7 @@
  * Only triggers when the status value has actually changed compared to
  * the original data, preventing duplicate notifications on unrelated saves.
  *
- * @see \KwtSms\SmsIntegration\Model\SmsSender
+ * @see \KwtSms\SmsIntegration\Model\SmsQueue
  * @see \KwtSms\SmsIntegration\Model\TemplateProcessor
  */
 declare(strict_types=1);
@@ -15,7 +15,7 @@ namespace KwtSms\SmsIntegration\Observer;
 
 use KwtSms\SmsIntegration\Model\Config;
 use KwtSms\SmsIntegration\Model\OrderSnapshot;
-use KwtSms\SmsIntegration\Model\SmsSender;
+use KwtSms\SmsIntegration\Model\SmsQueue;
 use KwtSms\SmsIntegration\Model\TemplateProcessor;
 use KwtSms\SmsIntegration\Model\TemplateVariables\OrderVariables;
 use Magento\Framework\Event\Observer;
@@ -36,9 +36,9 @@ class OrderSaveAfter implements ObserverInterface
     private Config $config;
 
     /**
-     * @var SmsSender
+     * @var SmsQueue
      */
-    private SmsSender $smsSender;
+    private SmsQueue $smsQueue;
 
     /**
      * @var TemplateProcessor
@@ -62,7 +62,7 @@ class OrderSaveAfter implements ObserverInterface
 
     /**
      * @param Config $config
-     * @param SmsSender $smsSender
+     * @param SmsQueue $smsQueue
      * @param TemplateProcessor $templateProcessor
      * @param OrderVariables $orderVariables
      * @param LoggerInterface $logger
@@ -70,14 +70,14 @@ class OrderSaveAfter implements ObserverInterface
      */
     public function __construct(
         Config $config,
-        SmsSender $smsSender,
+        SmsQueue $smsQueue,
         TemplateProcessor $templateProcessor,
         OrderVariables $orderVariables,
         LoggerInterface $logger,
         OrderSnapshot $snapshot
     ) {
         $this->config = $config;
-        $this->smsSender = $smsSender;
+        $this->smsQueue = $smsQueue;
         $this->templateProcessor = $templateProcessor;
         $this->orderVariables = $orderVariables;
         $this->logger = $logger;
@@ -137,7 +137,7 @@ class OrderSaveAfter implements ObserverInterface
                 if ($config->isIntegrationEnabled('order_new') && $phone) {
                     $message = $this->templateProcessor->render('order_new', $variables, $storeLocale);
                     if ($message !== null) {
-                        $this->smsSender->send($phone, $message, 'order_new', $incrementId, 'order', $storeId);
+                        $this->smsQueue->send($phone, $message, 'order_new', $incrementId, 'order', $storeId);
                     }
                 }
 
@@ -147,7 +147,7 @@ class OrderSaveAfter implements ObserverInterface
                     foreach ($adminPhones as $adminPhone) {
                         $message = $this->templateProcessor->render('admin_new_order', $variables);
                         if ($message !== null) {
-                            $this->smsSender->send($adminPhone, $message, 'admin_new_order', $incrementId, 'order', $storeId);
+                            $this->smsQueue->send($adminPhone, $message, 'admin_new_order', $incrementId, 'order', $storeId);
                         }
                     }
                 }
@@ -163,7 +163,7 @@ class OrderSaveAfter implements ObserverInterface
                 } elseif ($config->isIntegrationEnabled('order_status_change') && $phone) {
                     $message = $this->templateProcessor->render('order_status_change', $variables, $storeLocale);
                     if ($message !== null) {
-                        $this->smsSender->send($phone, $message, 'order_status_change', $incrementId, 'order', $storeId);
+                        $this->smsQueue->send($phone, $message, 'order_status_change', $incrementId, 'order', $storeId);
                     }
                 }
             }

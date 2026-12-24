@@ -194,6 +194,10 @@
                         <item name="value" xsi:type="string">skipped</item>
                         <item name="label" xsi:type="string" translate="true">Skipped</item>
                     </option>
+                    <option name="queued" xsi:type="array">
+                        <item name="value" xsi:type="string">queued</item>
+                        <item name="label" xsi:type="string" translate="true">Queued</item>
+                    </option>
                     <option name="pending" xsi:type="array">
                         <item name="value" xsi:type="string">pending</item>
                         <item name="label" xsi:type="string" translate="true">Pending</item>

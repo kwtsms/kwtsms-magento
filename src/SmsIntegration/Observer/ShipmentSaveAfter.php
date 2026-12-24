@@ -6,7 +6,7 @@
  * Includes tracking number and carrier information in the message
  * variables alongside standard order data.
  *
- * @see \KwtSms\SmsIntegration\Model\SmsSender
+ * @see \KwtSms\SmsIntegration\Model\SmsQueue
  * @see \KwtSms\SmsIntegration\Model\TemplateVariables\ShipmentVariables
  */
 declare(strict_types=1);
@@ -14,7 +14,7 @@ declare(strict_types=1);
 namespace KwtSms\SmsIntegration\Observer;
 
 use KwtSms\SmsIntegration\Model\Config;
-use KwtSms\SmsIntegration\Model\SmsSender;
+use KwtSms\SmsIntegration\Model\SmsQueue;
 use KwtSms\SmsIntegration\Model\TemplateProcessor;
 use KwtSms\SmsIntegration\Model\TemplateVariables\ShipmentVariables;
 use Magento\Framework\Event\Observer;
@@ -29,9 +29,9 @@ class ShipmentSaveAfter implements ObserverInterface
     private Config $config;
 
     /**
-     * @var SmsSender
+     * @var SmsQueue
      */
-    private SmsSender $smsSender;
+    private SmsQueue $smsQueue;
 
     /**
      * @var TemplateProcessor
@@ -50,20 +50,20 @@ class ShipmentSaveAfter implements ObserverInterface
 
     /**
      * @param Config $config
-     * @param SmsSender $smsSender
+     * @param SmsQueue $smsQueue
      * @param TemplateProcessor $templateProcessor
      * @param ShipmentVariables $shipmentVariables
      * @param LoggerInterface $logger
      */
     public function __construct(
         Config $config,
-        SmsSender $smsSender,
+        SmsQueue $smsQueue,
         TemplateProcessor $templateProcessor,
         ShipmentVariables $shipmentVariables,
         LoggerInterface $logger
     ) {
         $this->config = $config;
-        $this->smsSender = $smsSender;
+        $this->smsQueue = $smsQueue;
         $this->templateProcessor = $templateProcessor;
         $this->shipmentVariables = $shipmentVariables;
         $this->logger = $logger;
@@ -100,7 +100,7 @@ class ShipmentSaveAfter implements ObserverInterface
             $message = $this->templateProcessor->render('order_shipped', $variables, $storeLocale);
 
             if ($message !== null) {
-                $this->smsSender->send(
+                $this->smsQueue->send(
                     $phone,
                     $message,
                     'order_shipped',
