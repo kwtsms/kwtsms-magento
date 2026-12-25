@@ -3,6 +3,7 @@
  * kwtSMS Dashboard Template.
  *
  * @var \KwtSms\SmsIntegration\Block\Adminhtml\Dashboard $block
+ * @var \Magento\Framework\View\Helper\SecureHtmlRenderer $secureRenderer
  *
  * colours are CSS variables (--kwtsms-*) with the old light literal as fallback.
  *   Magento 2.4 admin (Magento/backend theme) has no dark mode that I could find in magento/magento2 2.4-develop, so no
@@ -21,7 +22,9 @@ $coverageDisplay = $block->escapeHtml($block->getCoverageDisplay());
 $syncUrl = $block->escapeUrl($block->getSyncUrl());
 ?>
 
-<div class="kwtsms-dashboard">
+<?php // Arabic: section titles and labels start on the right, like the text ?>
+<?= /* @noEscape */ $secureRenderer->renderTag('style', [], '.kwtsms-dashboard .title { float: inline-start; }', false) ?>
+<div class="kwtsms-dashboard" dir="auto">
     <div class="admin__page-section">
         <div class="admin__page-section-title">
             <span class="title"><?= $block->escapeHtml(__('Connection Status')) ?></span>
@@ -138,14 +141,21 @@ $syncUrl = $block->escapeUrl($block->getSyncUrl());
     </div>
 </div>
 
-<script>
+<?php
+$textProcessing = $block->escapeJs(__('Processing...'));
+$textSuccess = $block->escapeJs(__('Success!'));
+$textBalance = $block->escapeJs(__('Balance:'));
+$textFailed = $block->escapeJs(__('Failed.'));
+$textNetwork = $block->escapeJs(__('Request failed. Check your network and try again.'));
+$syncUrlJs = $block->escapeJs($syncUrl);
+$script = <<<script
 require(['jquery'], function($) {
     function doAjax(url, btnId) {
         var btn = $(btnId);
         var result = $('#kwtsms-action-result');
 
         btn.prop('disabled', true);
-        result.text('Processing...').css('color', 'var(--kwtsms-text, #333)');
+        result.text('{$textProcessing}').css('color', 'var(--kwtsms-text, #333)');
 
         $.ajax({
             url: url,
@@ -154,16 +164,16 @@ require(['jquery'], function($) {
             data: { form_key: window.FORM_KEY },
             success: function(response) {
                 if (response.success) {
-                    result.text(response.message || 'Success!').css('color', 'var(--kwtsms-ok, green)');
+                    result.text(response.message || '{$textSuccess}').css('color', 'var(--kwtsms-ok, green)');
                     if (response.balance) {
-                        result.text(result.text() + ' Balance: ' + response.balance);
+                        result.text(result.text() + ' {$textBalance} ' + response.balance);
                     }
                 } else {
-                    result.text(response.message || 'Failed.').css('color', 'var(--kwtsms-danger, red)');
+                    result.text(response.message || '{$textFailed}').css('color', 'var(--kwtsms-danger, red)');
                 }
             },
             error: function() {
-                result.text('Request failed. Check your network and try again.').css('color', 'var(--kwtsms-danger, red)');
+                result.text('{$textNetwork}').css('color', 'var(--kwtsms-danger, red)');
             },
             complete: function() {
                 btn.prop('disabled', false);
@@ -172,7 +182,9 @@ require(['jquery'], function($) {
     }
 
     $('#kwtsms-sync-btn').on('click', function() {
-        doAjax('<?= $block->escapeJs($syncUrl) ?>', '#kwtsms-sync-btn');
+        doAjax('{$syncUrlJs}', '#kwtsms-sync-btn');
     });
 });
-</script>
+script;
+?>
+<?= /* @noEscape */ $secureRenderer->renderTag('script', [], $script, false) ?>

@@ -8,7 +8,7 @@
  *   Magento 2.4 admin (Magento/backend theme) has no dark mode that I could find in magento/magento2 2.4-develop, so no
  *   OS-dark block: the fallbacks give today's light look. A third-party dark admin theme can set the variables.
  */
-$template = $block->getTemplate();
+$template = $block->getSmsTemplate();
 if ($template === null) {
     return;
 }
@@ -19,7 +19,9 @@ $placeholders = $block->getAvailablePlaceholders();
 $formKey = $block->escapeHtml($block->getFormKey());
 ?>
 
-<div class="kwtsms-template-edit">
+<?php // Arabic: section titles and labels start on the right, like the text ?>
+<?= /* @noEscape */ $secureRenderer->renderTag('style', [], '.kwtsms-template-edit .title { float: inline-start; } .kwtsms-template-edit .admin__field-label, .kwtsms-template-edit .admin__field-control { float: none; text-align: start; }', false) ?>
+<div class="kwtsms-template-edit" dir="auto">
     <div style="margin-bottom: 15px;">
         <a href="<?= $block->escapeUrl($backUrl) ?>" class="action-default scalable">
             <span><?= $block->escapeHtml(__('Back to Templates')) ?></span>
@@ -80,6 +82,7 @@ $formKey = $block->escapeHtml($block->getFormKey());
                         <textarea id="message_en" name="message_en"
                                   class="admin__control-textarea"
                                   rows="4"
+                                  dir="ltr"
                                   style="width: 100%; max-width: 600px;"><?= $block->escapeHtml((string) $template->getMessageEn()) ?></textarea>
                         <div class="admin__field-note" id="message_en_count">
                             <?= $block->escapeHtml(__('Characters: 0')) ?>
@@ -116,11 +119,13 @@ $formKey = $block->escapeHtml($block->getFormKey());
     </form>
 </div>
 
-<script>
+<?php
+$textCharacters = $block->escapeJs(__('Characters:'));
+$script = <<<script
 require(['jquery'], function($) {
     function updateCharCount(textareaId, countId) {
         var len = $(textareaId).val().length;
-        $(countId).text('<?= $block->escapeJs(__('Characters:')) ?> ' + len);
+        $(countId).text('{$textCharacters} ' + len);
     }
 
     updateCharCount('#message_en', '#message_en_count');
@@ -132,6 +137,11 @@ require(['jquery'], function($) {
 
     $('#message_ar').on('input', function() {
         updateCharCount('#message_ar', '#message_ar_count');
+    });
+
+    // keep the cursor in the message box, so the click below knows where to insert
+    $('.kwtsms-placeholder').on('mousedown', function(event) {
+        event.preventDefault();
     });
 
     $('.kwtsms-placeholder').on('click', function() {
@@ -147,4 +157,6 @@ require(['jquery'], function($) {
         }
     });
 });
-</script>
+script;
+?>
+<?= /* @noEscape */ $secureRenderer->renderTag('script', [], $script, false) ?>

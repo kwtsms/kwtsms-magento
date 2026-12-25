@@ -30,6 +30,9 @@ $recorder = new class extends SmsSender {
     /** @var string[] */
     public array $events = [];
 
+    /** @var array<int|null> */
+    public array $stores = [];
+
     public function __construct()
     {
     }
@@ -39,8 +42,10 @@ $recorder = new class extends SmsSender {
         string $message,
         string $eventType,
         ?string $relatedEntityId = null,
-        ?string $relatedEntityType = null
+        ?string $relatedEntityType = null,
+        ?int $storeId = null
     ): array {
+        $this->stores[] = $storeId;
         $this->events[] = $eventType;
         return ['success' => true, 'sent' => 1, 'failed' => 0, 'skipped' => 0, 'invalid' => [], 'error' => null];
     }
@@ -120,6 +125,72 @@ setFlag($om, 'kwtsms/integrations/order_invoiced', '1');
 $o4 = placeOrder($om, $product);
 step('invoice (invoice SMS on)', function () use ($o4, $invoiceOrder) { $invoiceOrder->execute((int) $o4->getId()); },
     ['order_invoiced'], $recorder);
+
+// Settings of the order's store view are used, also when the change is made in the admin area.
+$writer->save('kwtsms/integrations/order_cancelled', '0', 'stores', 1);
+$writer->save('kwtsms/integrations/order_status_change', '0', 'stores', 1);
+$om->get(\Magento\Framework\App\Config\ReinitableConfigInterface::class)->reinit();
+$o5 = placeOrder($om, $product);
+step('cancel (cancel SMS off for this store)', function () use ($o5, $orderManagement) {
+    $orderManagement->cancel((int) $o5->getId());
+}, [], $recorder);
+if (array_unique($recorder->stores) !== [1]) {
+    $failures++;
+    echo 'FAIL store id: ' . json_encode($recorder->stores) . "\n";
+}
+
+// Search box of the log page: rows are found through the fulltext index.
+$resource = $om->get(\Magento\Framework\App\ResourceConnection::class);
+$table = $resource->getTableName('kwtsms_sms_log');
+$resource->getConnection()->insert($table, ['recipient' => '99912345678', 'message' => 'Searchword test', 'event_type' => 'ci']);
+$grid = $om->create('KwtSms\SmsIntegration\Model\ResourceModel\SmsLog\Grid\Collection');
+$filter = $om->create(\Magento\Framework\Api\Filter::class)->setField('fulltext')->setValue('Searchword');
+$om->get(\Magento\Framework\View\Element\UiComponent\DataProvider\FulltextFilter::class)->apply($grid, $filter);
+$found = $grid->getSize();
+$failures += $found === 1 ? 0 : 1;
+echo ($found === 1 ? 'PASS' : 'FAIL') . " log search: $found row(s)\n";
+
+// Old log entries are deleted after the days in the settings.
+$resource->getConnection()->update($table, ['created_at' => gmdate('Y-m-d H:i:s', time() - 10 * 86400)]);
+$om->get(\KwtSms\SmsIntegration\Cron\CleanOldLogs::class)->execute();
+$kept = (int) $resource->getConnection()->fetchOne("SELECT COUNT(*) FROM $table");
+setFlag($om, 'kwtsms/general/log_retention_days', '7');
+$om->get(\KwtSms\SmsIntegration\Cron\CleanOldLogs::class)->execute();
+$left = (int) $resource->getConnection()->fetchOne("SELECT COUNT(*) FROM $table");
+$ok = $kept > 0 && $left === 0;
+$failures += $ok ? 0 : 1;
+echo ($ok ? 'PASS' : 'FAIL') . " log retention: $kept row(s) at 90 days, $left at 7 days\n";
+
+// The template edit page draws its form.
+$om->get(\Magento\Framework\App\RequestInterface::class)->setParam('id', 1);
+$om->get(\Magento\Framework\View\DesignInterface::class)->setDesignTheme('Magento/backend', 'adminhtml');
+try {
+    $html = $om->create(\KwtSms\SmsIntegration\Block\Adminhtml\Template\Edit::class)
+        ->setTemplate('KwtSms_SmsIntegration::template/edit.phtml')
+        ->toHtml();
+} catch (\Throwable $e) {
+    $html = '';
+    echo get_class($e) . ': ' . $e->getMessage() . "\n";
+}
+$ok = strpos($html, 'name="message_en"') !== false;
+$failures += $ok ? 0 : 1;
+echo ($ok ? 'PASS' : 'FAIL') . " template edit page\n";
+
+// Uninstall (last step): settings and tables are gone.
+$om->create(\KwtSms\SmsIntegration\Setup\Uninstall::class)->uninstall(
+    $om->create(\Magento\Setup\Module\Setup::class),
+    $om->create(\Magento\Setup\Model\ModuleContext::class, ['version' => '1.0.0'])
+);
+$rows = (int) $resource->getConnection()->fetchOne(
+    'SELECT COUNT(*) FROM ' . $resource->getTableName('core_config_data') . " WHERE path LIKE 'kwtsms/%'"
+);
+$tables = count($resource->getConnection()->getTables('%kwtsms%'));
+$patches = (int) $resource->getConnection()->fetchOne(
+    'SELECT COUNT(*) FROM ' . $resource->getTableName('patch_list') . " WHERE patch_name LIKE 'KwtSms%'"
+);
+$ok = $rows === 0 && $tables === 0 && $patches === 0;
+$failures += $ok ? 0 : 1;
+echo ($ok ? 'PASS' : 'FAIL') . " uninstall: $rows setting(s), $tables table(s), $patches patch(es) left\n";
 
 echo $failures === 0 ? "event flow: all steps pass\n" : "event flow: $failures step(s) failed\n";
 exit($failures === 0 ? 0 : 1);

@@ -91,6 +91,14 @@ class TemplateProcessor
             return null;
         }
 
+        // Names are typed by buyers: send them without links.
+        if (isset($variables['customer_name'])) {
+            $variables['customer_name'] = NameCleaner::person((string) $variables['customer_name']);
+        }
+        if (isset($variables['product_name'])) {
+            $variables['product_name'] = NameCleaner::title((string) $variables['product_name']);
+        }
+
         // Replace placeholders
         $rendered = preg_replace_callback(
             '/\{\{(\w+)\}\}/',

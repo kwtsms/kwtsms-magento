@@ -19,7 +19,6 @@
                         </resource>
                         <resource id="KwtSms_SmsIntegration::config" title="Configuration" sortOrder="40"/>
                         <resource id="KwtSms_SmsIntegration::help" title="Help" sortOrder="50"/>
-                        <resource id="KwtSms_SmsIntegration::admin_alerts" title="Admin Alerts" sortOrder="60"/>
                     </resource>
                 </resource>
                 <resource id="Magento_Backend::stores" title="Stores" sortOrder="80">

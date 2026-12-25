@@ -15,6 +15,9 @@
     </argument>
 
     <settings>
+        <buttons>
+            <button name="clear" class="KwtSms\SmsIntegration\Block\Adminhtml\Log\ClearButton"/>
+        </buttons>
         <spinner>kwtsms_sms_log_columns</spinner>
         <deps>
             <dep>kwtsms_sms_log_listing.kwtsms_sms_log_listing_data_source</dep>
@@ -44,19 +47,6 @@
         <filterSearch name="fulltext"/>
         <filters name="listing_filters"/>
         <paging name="listing_paging"/>
-        <massaction name="listing_massaction" component="Magento_Ui/js/grid/tree-massactions">
-            <action name="delete">
-                <settings>
-                    <url path="kwtsms/log/clear"/>
-                    <type>delete</type>
-                    <label translate="true">Clear All Logs</label>
-                    <confirm>
-                        <title translate="true">Clear All Logs</title>
-                        <message translate="true">Are you sure you want to clear all SMS logs? This action cannot be undone.</message>
-                    </confirm>
-                </settings>
-            </action>
-        </massaction>
         <exportButton name="export_button"/>
     </listingToolbar>
 

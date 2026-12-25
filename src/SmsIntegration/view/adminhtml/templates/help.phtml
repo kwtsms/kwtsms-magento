@@ -6,7 +6,9 @@
  */
 ?>
 
-<div class="kwtsms-help">
+<?php // Arabic: section titles and labels start on the right, like the text ?>
+<?= /* @noEscape */ $secureRenderer->renderTag('style', [], '.kwtsms-help .title { float: inline-start; }', false) ?>
+<div class="kwtsms-help" dir="auto">
     <div class="admin__page-section">
         <div class="admin__page-section-title">
             <span class="title"><?= $block->escapeHtml(__('Getting Started with kwtSMS')) ?></span>

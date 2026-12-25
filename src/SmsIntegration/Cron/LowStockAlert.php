@@ -18,11 +18,15 @@ use KwtSms\SmsIntegration\Model\TemplateProcessor;
 use Magento\Catalog\Api\ProductRepositoryInterface;
 use Magento\CatalogInventory\Model\ResourceModel\Stock\Item\CollectionFactory as StockItemCollectionFactory;
 use Magento\Framework\App\Config\ScopeConfigInterface;
+use Magento\Framework\FlagManager;
 use Magento\Store\Model\ScopeInterface;
+use Magento\Store\Model\StoreManagerInterface;
 use Psr\Log\LoggerInterface;
 
 class LowStockAlert
 {
+    private const FLAG_ALERTED = 'kwtsms_low_stock_alerted';
+
     /**
      * @var Config
      */
@@ -59,6 +63,16 @@ class LowStockAlert
     private LoggerInterface $logger;
 
     /**
+     * @var FlagManager
+     */
+    private FlagManager $flagManager;
+
+    /**
+     * @var StoreManagerInterface
+     */
+    private StoreManagerInterface $storeManager;
+
+    /**
      * @param Config $config
      * @param SmsSender $smsSender
      * @param TemplateProcessor $templateProcessor
@@ -66,6 +80,8 @@ class LowStockAlert
      * @param ProductRepositoryInterface $productRepository
      * @param ScopeConfigInterface $scopeConfig
      * @param LoggerInterface $logger
+     * @param FlagManager $flagManager
+     * @param StoreManagerInterface $storeManager
      */
     public function __construct(
         Config $config,
@@ -74,7 +90,9 @@ class LowStockAlert
         StockItemCollectionFactory $stockItemCollectionFactory,
         ProductRepositoryInterface $productRepository,
         ScopeConfigInterface $scopeConfig,
-        LoggerInterface $logger
+        LoggerInterface $logger,
+        FlagManager $flagManager,
+        StoreManagerInterface $storeManager
     ) {
         $this->config = $config;
         $this->smsSender = $smsSender;
@@ -83,6 +101,8 @@ class LowStockAlert
         $this->productRepository = $productRepository;
         $this->scopeConfig = $scopeConfig;
         $this->logger = $logger;
+        $this->flagManager = $flagManager;
+        $this->storeManager = $storeManager;
     }
 
     /**
@@ -90,7 +110,8 @@ class LowStockAlert
      *
      * Queries stock items that are still in stock but have a quantity at or
      * below the configured threshold. For each matching product, an SMS
-     * alert is sent to every configured admin phone number.
+     * alert is sent to every configured admin phone number, once until the
+     * product is no longer in the low-stock list.
      *
      * @return void
      */
@@ -119,8 +140,22 @@ class LowStockAlert
             $collection->addFieldToFilter('qty', ['gt' => 0]);
             $collection->addFieldToFilter('is_in_stock', 1);
 
+            // Products leave the list when they are restocked, so the next drop alerts again.
+            $lowIds = [];
+            foreach ($collection as $stockItem) {
+                $lowIds[] = (int) $stockItem->getProductId();
+            }
+            $alerted = array_values(array_intersect((array) $this->flagManager->getFlagData(self::FLAG_ALERTED), $lowIds));
+            $this->flagManager->saveFlag(self::FLAG_ALERTED, $alerted);
+
+            $defaultStore = $this->storeManager->getDefaultStoreView();
+            $storeName = $defaultStore ? (string) $defaultStore->getName() : '';
+
             foreach ($collection as $stockItem) {
                 $productId = (int) $stockItem->getProductId();
+                if (in_array($productId, $alerted, true)) {
+                    continue;
+                }
                 $productName = $this->getProductName($productId);
                 $productSku = $this->getProductSku($productId);
 
@@ -132,6 +167,7 @@ class LowStockAlert
                     'product_name' => $productName,
                     'product_sku'  => $productSku ?? '',
                     'stock_qty'    => (int) $stockItem->getQty(),
+                    'store_name'   => $storeName,
                 ];
 
                 $message = $this->templateProcessor->render('admin_low_stock', $variables);
@@ -139,14 +175,29 @@ class LowStockAlert
                     continue;
                 }
 
+                // Saved before the send, so a stopped run does not send again.
+                $alerted[] = $productId;
+                $this->flagManager->saveFlag(self::FLAG_ALERTED, $alerted);
+
+                $mayHaveSent = false;
                 foreach ($adminPhones as $adminPhone) {
-                    $this->smsSender->send(
+                    $result = $this->smsSender->send(
                         $adminPhone,
                         $message,
                         'admin_low_stock',
                         (string) $productId,
                         'product'
                     );
+                    // No attempt, or an ERR answer: kwtSMS did not take the message.
+                    $mayHaveSent = $mayHaveSent || $result['sent'] > 0
+                        || ($result['failed'] > 0 && !str_starts_with((string) $result['error'], 'ERR'));
+                }
+
+                if (!$mayHaveSent) {
+                    // Nothing went out, so the next run tries again.
+                    array_pop($alerted);
+                    $this->flagManager->saveFlag(self::FLAG_ALERTED, $alerted);
+                    continue;
                 }
 
                 $alertCount++;

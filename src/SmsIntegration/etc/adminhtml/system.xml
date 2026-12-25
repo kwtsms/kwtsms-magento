@@ -27,12 +27,17 @@
                 <field id="test_mode" translate="label comment" type="select" sortOrder="20" showInDefault="1" showInWebsite="1" showInStore="1">
                     <label>Test Mode</label>
                     <source_model>Magento\Config\Model\Config\Source\Yesno</source_model>
-                    <comment>When enabled, SMS will be queued in kwtSMS but not delivered. Credits are recoverable.</comment>
+                    <comment>When enabled, SMS will be queued in kwtSMS but not delivered. Credits are held until you delete the message from the Sending Queue in your kwtSMS account.</comment>
                 </field>
                 <field id="debug" translate="label comment" type="select" sortOrder="30" showInDefault="1" showInWebsite="1" showInStore="1">
                     <label>Debug Logging</label>
                     <source_model>Magento\Config\Model\Config\Source\Yesno</source_model>
-                    <comment>Log detailed API requests and responses (credentials excluded)</comment>
+                    <comment>Log detailed API requests and responses (no login, no message text, phone numbers masked)</comment>
+                </field>
+                <field id="log_retention_days" translate="label comment" type="text" sortOrder="35" showInDefault="1" showInWebsite="0" showInStore="0">
+                    <label>Keep SMS Log (days)</label>
+                    <validate>required-entry validate-digits validate-greater-than-zero</validate>
+                    <comment>Older SMS log entries, with the phone number and the message text, are deleted every day.</comment>
                 </field>
                 <field id="default_country_code" translate="label comment" type="select" sortOrder="40" showInDefault="1" showInWebsite="1" showInStore="1">
                     <label>Default Country Code</label>

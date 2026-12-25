@@ -5,7 +5,28 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [1.2.0] - 2026-12-29
+
+### Changed
+
+- Names in SMS are sent without links and are cut to 30 characters.
+- The Login button checks the username and password in the form, before you save them.
+- All admin texts of the module are in Arabic, for the ar_KW and ar_SA locales.
+- SMS log: "Clear All Logs" is a button on the page.
+- kwtSMS error codes say what to do next.
+- New setting: how many days the SMS log is kept.
+- Settings of a store view are used for the orders of that store view.
+- The search box of the SMS log finds phone numbers and message text.
+- Uninstall with --remove-data removes the settings and tables. Run setup:upgrade after the update.
+
+### Fixed
+
+- Templates: the edit page opens again, and a click on a placeholder puts it in the message.
+- The first Login also loads your Sender IDs and countries.
+- Dashboard: Last Sync and Sent Today use the time zone of your store.
+- Templates: {{carrier_title}} in the shipping SMS and {{store_name}} in the low stock SMS are filled in.
+- The low stock SMS is sent once for each product, until the product is restocked.
+- Bug fixes.
 
 ## [1.1.3] - 2026-12-20
 

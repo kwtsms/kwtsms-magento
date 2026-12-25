@@ -83,7 +83,8 @@ jobs:
       - name: Require this module through composer (path repository)
         working-directory: magento
         run: |
-          composer config repositories.kwtsms path "$GITHUB_WORKSPACE/src/SmsIntegration"
+          # a real copy, like a customer install: Magento refuses templates outside its own folder
+          composer config repositories.kwtsms "{\"type\":\"path\",\"url\":\"$GITHUB_WORKSPACE/src/SmsIntegration\",\"options\":{\"symlink\":false}}"
           composer require --no-interaction --no-progress "kwtsms/module-sms-integration:*"
 
       - name: setup:install
