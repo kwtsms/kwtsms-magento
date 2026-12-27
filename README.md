@@ -26,7 +26,7 @@ free API testing and credits that do not expire.
 - Welcome message on registration.
 
 **Admin alerts**
-- New order, new customer and low stock.
+- New order, new customer and low stock. The low stock check runs once a day and sends at most 20 products a day, one SMS for each.
 
 **Admin**
 - English and Arabic templates with placeholders.

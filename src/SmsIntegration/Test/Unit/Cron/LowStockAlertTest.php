@@ -140,6 +140,14 @@ class LowStockAlertTest extends TestCase
         $this->assertSame([1, 1, 1], $this->sent);
     }
 
+    public function testAtMostTwentyProductsPerRun(): void
+    {
+        $this->runCron(range(1, 25));
+        $this->assertSame(range(1, 20), $this->sent);
+        $this->runCron(range(1, 25));
+        $this->assertSame(range(1, 25), $this->sent);
+    }
+
     public function testAStoppedRunDoesNotSendTheSameProductAgain(): void
     {
         $this->runCron([1, 2], true);

@@ -27,6 +27,9 @@ class LowStockAlert
 {
     private const FLAG_ALERTED = 'kwtsms_low_stock_alerted';
 
+    /** Products per run, so a store with many low products does not use up its balance at once. */
+    private const MAX_PER_RUN = 20;
+
     /**
      * @var Config
      */
@@ -145,6 +148,10 @@ class LowStockAlert
             $storeName = $defaultStore ? (string) $defaultStore->getName() : '';
 
             foreach ($lowStock as $productId => $qty) {
+                if ($alertCount >= self::MAX_PER_RUN) {
+                    // The next run sends the rest
+                    break;
+                }
                 if (in_array($productId, $alerted, true)) {
                     continue;
                 }
