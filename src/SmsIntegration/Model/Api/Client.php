@@ -7,7 +7,7 @@
  * Base URL: https://www.kwtsms.com/API/
  *
  * send() auto-chunks at 200 recipients with 500ms delay between chunks.
- * Max message length: 7 pages (1071 chars English, 469 chars Arabic).
+ * Max message length: 7 SMS parts (1071 chars English, 469 chars Arabic).
  *
  * @see \KwtSms\SmsIntegration\Model\Config
  */
@@ -16,6 +16,7 @@ declare(strict_types=1);
 namespace KwtSms\SmsIntegration\Model\Api;
 
 use KwtSms\SmsIntegration\Model\Config;
+use KwtSms\SmsIntegration\Model\LoginState;
 use Magento\Framework\HTTP\Client\CurlFactory;
 use Magento\Framework\Module\PackageInfo;
 use Psr\Log\LoggerInterface;
@@ -34,13 +35,14 @@ class Client
     private const TIMEOUT = 15;
     private const CONNECT_TIMEOUT = 5;
 
-    /** Max SMS pages: 7 parts, 1071 chars English, 469 chars Arabic (ERR012 at 8+). */
+    /** Max SMS parts: 7, 1071 chars English, 469 chars Arabic (ERR012 at 8+). */
     public const MAX_PAGES = 7;
 
     private Config $config;
     private CurlFactory $curlFactory;
     private LoggerInterface $logger;
     private PackageInfo $packageInfo;
+    private LoginState $loginState;
 
     /**
      * PackageInfo added to read the module version for the User-Agent (replaces a silenced
@@ -50,12 +52,14 @@ class Client
         Config $config,
         CurlFactory $curlFactory,
         LoggerInterface $logger,
-        PackageInfo $packageInfo
+        PackageInfo $packageInfo,
+        LoginState $loginState
     ) {
         $this->config = $config;
         $this->curlFactory = $curlFactory;
         $this->logger = $logger;
         $this->packageInfo = $packageInfo;
+        $this->loginState = $loginState;
     }
 
     /**
@@ -64,10 +68,14 @@ class Client
      */
     public function testConnection(string $username, string $password): array
     {
-        return $this->doRequest('balance', [
-            'username' => $username,
-            'password' => $password,
-        ]);
+        $params = ['username' => $username, 'password' => $password];
+
+        // A login that is typed but not saved says nothing about the saved one
+        return $this->doRequest(
+            'balance',
+            $params,
+            $username === $this->config->getApiUsername() && $password === $this->config->getApiPassword()
+        );
     }
 
     /**
@@ -79,7 +87,7 @@ class Client
         return $this->doRequest('balance', [
             'username' => $this->config->getApiUsername(),
             'password' => $this->config->getApiPassword(),
-        ]);
+        ], true);
     }
 
     /**
@@ -229,7 +237,7 @@ class Client
             $params['test'] = 1;
         }
 
-        return $this->doRequest('send', $params);
+        return $this->doRequest('send', $params, true);
     }
 
     /**
@@ -253,8 +261,13 @@ class Client
     /**
      * Execute an API request. HTTPS POST with JSON body.
      * Never logs credentials.
+     *
+     * @param string $endpoint
+     * @param array $params
+     * @param bool $savedLogin True when the call uses a saved login: a refusal then shows a notice to the admin
+     * @return array
      */
-    private function doRequest(string $endpoint, array $params): array
+    private function doRequest(string $endpoint, array $params, bool $savedLogin = false): array
     {
         $url = self::BASE_URL . '/' . $endpoint . '/';
 
@@ -291,6 +304,10 @@ class Client
                     'endpoint' => $endpoint,
                     'response' => $this->forDebugLog($decoded),
                 ]);
+            }
+
+            if ($savedLogin) {
+                $this->loginState->note((string) $params['username'], $decoded);
             }
 
             return $decoded;

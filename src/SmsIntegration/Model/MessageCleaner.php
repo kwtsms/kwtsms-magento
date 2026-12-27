@@ -3,7 +3,7 @@
  * Message Cleaner.
  *
  * Sanitizes SMS message content by stripping HTML, emoji, zero-width characters,
- * and normalizing whitespace. Also provides character counting and page calculation.
+ * and normalizing whitespace. Also provides character counting and SMS part calculation.
  */
 declare(strict_types=1);
 
@@ -61,7 +61,7 @@ class MessageCleaner
     }
 
     /**
-     * Get the number of SMS pages required for a message.
+     * Get the number of SMS parts required for a message.
      *
      * Arabic messages use 70 characters per page, Latin messages use 160.
      *
