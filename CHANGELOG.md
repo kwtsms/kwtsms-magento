@@ -18,14 +18,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Settings of a store view are used for the orders of that store view.
 - The search box of the SMS log finds phone numbers and message text.
 - Uninstall with --remove-data removes the settings and tables. Run setup:upgrade after the update.
+- The low stock SMS is sent once for each product, until the product is restocked, for at most 20 products a day.
 
 ### Fixed
 
-- Templates: the edit page opens again, and a click on a placeholder puts it in the message.
-- The first Login also loads your Sender IDs and countries.
-- Dashboard: Last Sync and Sent Today use the time zone of your store.
-- Templates: {{carrier_title}} in the shipping SMS and {{store_name}} in the low stock SMS are filled in.
-- The low stock SMS is sent, once for each product, until the product is restocked.
 - Bug fixes.
 
 ## [1.1.3] - 2026-12-20
