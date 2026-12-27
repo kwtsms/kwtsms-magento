@@ -16,7 +16,7 @@ use KwtSms\SmsIntegration\Model\Config;
 use KwtSms\SmsIntegration\Model\SmsSender;
 use KwtSms\SmsIntegration\Model\TemplateProcessor;
 use Magento\Catalog\Api\ProductRepositoryInterface;
-use Magento\CatalogInventory\Model\ResourceModel\Stock\Item\CollectionFactory as StockItemCollectionFactory;
+use Magento\CatalogInventory\Model\ResourceModel\Stock\Item as StockItemResource;
 use Magento\Framework\App\Config\ScopeConfigInterface;
 use Magento\Framework\FlagManager;
 use Magento\Store\Model\ScopeInterface;
@@ -43,9 +43,9 @@ class LowStockAlert
     private TemplateProcessor $templateProcessor;
 
     /**
-     * @var StockItemCollectionFactory
+     * @var StockItemResource
      */
-    private StockItemCollectionFactory $stockItemCollectionFactory;
+    private StockItemResource $stockItemResource;
 
     /**
      * @var ProductRepositoryInterface
@@ -76,7 +76,7 @@ class LowStockAlert
      * @param Config $config
      * @param SmsSender $smsSender
      * @param TemplateProcessor $templateProcessor
-     * @param StockItemCollectionFactory $stockItemCollectionFactory
+     * @param StockItemResource $stockItemResource
      * @param ProductRepositoryInterface $productRepository
      * @param ScopeConfigInterface $scopeConfig
      * @param LoggerInterface $logger
@@ -87,7 +87,7 @@ class LowStockAlert
         Config $config,
         SmsSender $smsSender,
         TemplateProcessor $templateProcessor,
-        StockItemCollectionFactory $stockItemCollectionFactory,
+        StockItemResource $stockItemResource,
         ProductRepositoryInterface $productRepository,
         ScopeConfigInterface $scopeConfig,
         LoggerInterface $logger,
@@ -97,7 +97,7 @@ class LowStockAlert
         $this->config = $config;
         $this->smsSender = $smsSender;
         $this->templateProcessor = $templateProcessor;
-        $this->stockItemCollectionFactory = $stockItemCollectionFactory;
+        $this->stockItemResource = $stockItemResource;
         $this->productRepository = $productRepository;
         $this->scopeConfig = $scopeConfig;
         $this->logger = $logger;
@@ -134,25 +134,17 @@ class LowStockAlert
         $alertCount = 0;
 
         try {
-            /** @var \Magento\CatalogInventory\Model\ResourceModel\Stock\Item\Collection $collection */
-            $collection = $this->stockItemCollectionFactory->create();
-            $collection->addFieldToFilter('qty', ['lteq' => $threshold]);
-            $collection->addFieldToFilter('qty', ['gt' => 0]);
-            $collection->addFieldToFilter('is_in_stock', 1);
+            $lowStock = $this->getLowStock($threshold);
 
             // Products leave the list when they are restocked, so the next drop alerts again.
-            $lowIds = [];
-            foreach ($collection as $stockItem) {
-                $lowIds[] = (int) $stockItem->getProductId();
-            }
+            $lowIds = array_keys($lowStock);
             $alerted = array_values(array_intersect((array) $this->flagManager->getFlagData(self::FLAG_ALERTED), $lowIds));
             $this->flagManager->saveFlag(self::FLAG_ALERTED, $alerted);
 
             $defaultStore = $this->storeManager->getDefaultStoreView();
             $storeName = $defaultStore ? (string) $defaultStore->getName() : '';
 
-            foreach ($collection as $stockItem) {
-                $productId = (int) $stockItem->getProductId();
+            foreach ($lowStock as $productId => $qty) {
                 if (in_array($productId, $alerted, true)) {
                     continue;
                 }
@@ -166,7 +158,7 @@ class LowStockAlert
                 $variables = [
                     'product_name' => $productName,
                     'product_sku'  => $productSku ?? '',
-                    'stock_qty'    => (int) $stockItem->getQty(),
+                    'stock_qty'    => (int) $qty,
                     'store_name'   => $storeName,
                 ];
 
@@ -211,6 +203,26 @@ class LowStockAlert
         $this->logger->info('kwtSMS: Low stock check completed', [
             'products_below_threshold' => $alertCount,
         ]);
+    }
+
+    /**
+     * Products in stock with a quantity at or below the threshold: product ID => quantity.
+     *
+     * Read from the table: the stock item collection of Magento has no filters.
+     *
+     * @param int $threshold
+     * @return array
+     */
+    private function getLowStock(int $threshold): array
+    {
+        $connection = $this->stockItemResource->getConnection();
+        $select = $connection->select()
+            ->from($this->stockItemResource->getMainTable(), ['product_id', 'qty'])
+            ->where('qty > 0')
+            ->where('qty <= ?', $threshold)
+            ->where('is_in_stock = 1');
+
+        return $connection->fetchPairs($select);
     }
 
     /**

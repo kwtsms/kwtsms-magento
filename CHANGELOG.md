@@ -25,7 +25,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The first Login also loads your Sender IDs and countries.
 - Dashboard: Last Sync and Sent Today use the time zone of your store.
 - Templates: {{carrier_title}} in the shipping SMS and {{store_name}} in the low stock SMS are filled in.
-- The low stock SMS is sent once for each product, until the product is restocked.
+- The low stock SMS is sent, once for each product, until the product is restocked.
 - Bug fixes.
 
 ## [1.1.3] - 2026-12-20

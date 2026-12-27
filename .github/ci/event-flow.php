@@ -176,6 +176,18 @@ $ok = strpos($html, 'name="message_en"') !== false;
 $failures += $ok ? 0 : 1;
 echo ($ok ? 'PASS' : 'FAIL') . " template edit page\n";
 
+// Low stock: one SMS, then none until the product is restocked.
+$writer->save('kwtsms/integrations/admin_low_stock', '1');
+$writer->save('kwtsms/admin_alerts/phone_numbers', '96550000000');
+$om->get(\Magento\Framework\App\Config\ReinitableConfigInterface::class)->reinit();
+$stockRegistry = $om->get(\Magento\CatalogInventory\Api\StockRegistryInterface::class);
+$stockItem = $stockRegistry->getStockItemBySku($product->getSku());
+$stockItem->setQty(2)->setIsInStock(true);
+$stockRegistry->updateStockItemBySku($product->getSku(), $stockItem);
+$lowStock = $om->create(\KwtSms\SmsIntegration\Cron\LowStockAlert::class);
+step('low stock', [$lowStock, 'execute'], ['admin_low_stock'], $recorder);
+step('low stock, second run', [$lowStock, 'execute'], [], $recorder);
+
 // Uninstall (last step): settings and tables are gone.
 $om->create(\KwtSms\SmsIntegration\Setup\Uninstall::class)->uninstall(
     $om->create(\Magento\Setup\Module\Setup::class),

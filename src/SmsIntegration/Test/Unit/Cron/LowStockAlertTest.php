@@ -17,9 +17,10 @@ use KwtSms\SmsIntegration\Model\SmsSender;
 use KwtSms\SmsIntegration\Model\TemplateProcessor;
 use Magento\Catalog\Api\Data\ProductInterface;
 use Magento\Catalog\Api\ProductRepositoryInterface;
-use Magento\CatalogInventory\Model\ResourceModel\Stock\Item\Collection;
-use Magento\CatalogInventory\Model\ResourceModel\Stock\Item\CollectionFactory;
+use Magento\CatalogInventory\Model\ResourceModel\Stock\Item as StockItemResource;
 use Magento\Framework\App\Config\ScopeConfigInterface;
+use Magento\Framework\DB\Adapter\AdapterInterface;
+use Magento\Framework\DB\Select;
 use Magento\Framework\FlagManager;
 use Magento\Store\Api\Data\StoreInterface;
 use Magento\Store\Model\StoreManagerInterface;
@@ -56,34 +57,14 @@ class LowStockAlertTest extends TestCase
         $config->method('isIntegrationEnabled')->willReturn(true);
         $config->method('getAdminPhones')->willReturn(['96550000000']);
 
-        $items = array_map(static function (int $id) {
-            return new class ($id) {
-                /** @var int */
-                private $id;
-
-                public function __construct(int $id)
-                {
-                    $this->id = $id;
-                }
-
-                public function getProductId()
-                {
-                    return (string) $this->id;
-                }
-
-                public function getQty()
-                {
-                    return 2;
-                }
-            };
-        }, $lowIds);
-        $collection = $this->createMock(Collection::class);
-        $collection->method('addFieldToFilter')->willReturnSelf();
-        $collection->method('getIterator')->willReturnCallback(static function () use ($items) {
-            return new \ArrayIterator($items);
-        });
-        $factory = $this->createMock(CollectionFactory::class);
-        $factory->method('create')->willReturn($collection);
+        $select = $this->createMock(Select::class);
+        $select->method('from')->willReturnSelf();
+        $select->method('where')->willReturnSelf();
+        $connection = $this->createMock(AdapterInterface::class);
+        $connection->method('select')->willReturn($select);
+        $connection->method('fetchPairs')->willReturn(array_fill_keys($lowIds, '2.0000'));
+        $stock = $this->createMock(StockItemResource::class);
+        $stock->method('getConnection')->willReturn($connection);
 
         $product = $this->createMock(ProductInterface::class);
         $product->method('getName')->willReturn('Tea');
@@ -124,7 +105,7 @@ class LowStockAlertTest extends TestCase
             $config,
             $sender,
             $templates,
-            $factory,
+            $stock,
             $products,
             $this->createMock(ScopeConfigInterface::class),
             new NullLogger(),
