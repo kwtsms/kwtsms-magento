@@ -56,11 +56,10 @@ class OrderSaveBefore implements ObserverInterface
     public function execute(Observer $observer): void
     {
         try {
-            if (!$this->config->isEnabled()) {
-                return;
-            }
             $order = $observer->getEvent()->getOrder();
-            if ($order instanceof \Magento\Sales\Model\Order) {
+            if ($order instanceof \Magento\Sales\Model\Order
+                && $this->config->forStore($order->getStoreId())->isEnabled()
+            ) {
                 $this->snapshot->capture($order);
             }
         } catch (\Throwable $e) {

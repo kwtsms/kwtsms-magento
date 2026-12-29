@@ -12,15 +12,16 @@ declare(strict_types=1);
 namespace KwtSms\SmsIntegration\Cron;
 
 use KwtSms\SmsIntegration\Api\Data\SmsLogInterface;
+use KwtSms\SmsIntegration\Model\Config;
 use KwtSms\SmsIntegration\Model\ResourceModel\SmsLog as SmsLogResource;
 use Psr\Log\LoggerInterface;
 
 class CleanOldLogs
 {
     /**
-     * Default log retention in days when no config value is set.
+     * @var Config
      */
-    private const DEFAULT_RETENTION_DAYS = 90;
+    private Config $config;
 
     /**
      * @var SmsLogResource
@@ -35,19 +36,22 @@ class CleanOldLogs
     /**
      * @param SmsLogResource $smsLogResource
      * @param LoggerInterface $logger
+     * @param Config $config
      */
     public function __construct(
         SmsLogResource $smsLogResource,
-        LoggerInterface $logger
+        LoggerInterface $logger,
+        Config $config
     ) {
         $this->smsLogResource = $smsLogResource;
         $this->logger = $logger;
+        $this->config = $config;
     }
 
     /**
      * Delete SMS log entries older than the retention period.
      *
-     * Calculates a cutoff date based on the retention days constant,
+     * Calculates a cutoff date from the days in the settings,
      * then removes all rows from kwtsms_sms_log with a created_at
      * timestamp before that cutoff.
      *
@@ -55,7 +59,7 @@ class CleanOldLogs
      */
     public function execute(): void
     {
-        $days = self::DEFAULT_RETENTION_DAYS;
+        $days = $this->config->getLogRetentionDays();
         $cutoff = date('Y-m-d H:i:s', strtotime(sprintf('-%d days', $days)));
 
         try {

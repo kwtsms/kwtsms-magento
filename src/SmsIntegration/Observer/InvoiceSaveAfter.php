@@ -77,20 +77,18 @@ class InvoiceSaveAfter implements ObserverInterface
     public function execute(Observer $observer): void
     {
         try {
-            if (!$this->config->isEnabled()) {
-                return;
-            }
-
-            if (!$this->config->isIntegrationEnabled('order_invoiced')) {
-                return;
-            }
-
             $invoice = $observer->getEvent()->getInvoice();
             if ($invoice === null) {
                 return;
             }
 
             $order = $invoice->getOrder();
+            $storeId = (int) $order->getStoreId();
+            $config = $this->config->forStore($storeId);
+            if (!$config->isEnabled() || !$config->isIntegrationEnabled('order_invoiced')) {
+                return;
+            }
+
             $phone = $order->getBillingAddress()?->getTelephone();
             if (!$phone) {
                 return;
@@ -106,7 +104,8 @@ class InvoiceSaveAfter implements ObserverInterface
                     $message,
                     'order_invoiced',
                     $order->getIncrementId(),
-                    'order'
+                    'order',
+                    $storeId
                 );
             }
         } catch (\Throwable $e) {

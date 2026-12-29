@@ -93,12 +93,14 @@ class OrderSaveAfter implements ObserverInterface
     public function execute(Observer $observer): void
     {
         try {
-            if (!$this->config->isEnabled()) {
+            $order = $observer->getEvent()->getOrder();
+            if ($order === null) {
                 return;
             }
 
-            $order = $observer->getEvent()->getOrder();
-            if ($order === null) {
+            $storeId = (int) $order->getStoreId();
+            $config = $this->config->forStore($storeId);
+            if (!$config->isEnabled()) {
                 return;
             }
 
@@ -132,20 +134,20 @@ class OrderSaveAfter implements ObserverInterface
 
             if ($isNewOrder) {
                 // Send "new order" customer SMS
-                if ($this->config->isIntegrationEnabled('order_new') && $phone) {
+                if ($config->isIntegrationEnabled('order_new') && $phone) {
                     $message = $this->templateProcessor->render('order_new', $variables, $storeLocale);
                     if ($message !== null) {
-                        $this->smsSender->send($phone, $message, 'order_new', $incrementId, 'order');
+                        $this->smsSender->send($phone, $message, 'order_new', $incrementId, 'order', $storeId);
                     }
                 }
 
                 // Send "new order" admin alert
-                if ($this->config->isIntegrationEnabled('admin_new_order')) {
-                    $adminPhones = $this->config->getAdminPhones();
+                if ($config->isIntegrationEnabled('admin_new_order')) {
+                    $adminPhones = $config->getAdminPhones();
                     foreach ($adminPhones as $adminPhone) {
                         $message = $this->templateProcessor->render('admin_new_order', $variables);
                         if ($message !== null) {
-                            $this->smsSender->send($adminPhone, $message, 'admin_new_order', $incrementId, 'order');
+                            $this->smsSender->send($adminPhone, $message, 'admin_new_order', $incrementId, 'order', $storeId);
                         }
                     }
                 }
@@ -158,10 +160,10 @@ class OrderSaveAfter implements ObserverInterface
                     $this->logger->info('kwtSMS: status SMS skipped, covered by ' . $coveredBy, [
                         'order' => $incrementId,
                     ]);
-                } elseif ($this->config->isIntegrationEnabled('order_status_change') && $phone) {
+                } elseif ($config->isIntegrationEnabled('order_status_change') && $phone) {
                     $message = $this->templateProcessor->render('order_status_change', $variables, $storeLocale);
                     if ($message !== null) {
-                        $this->smsSender->send($phone, $message, 'order_status_change', $incrementId, 'order');
+                        $this->smsSender->send($phone, $message, 'order_status_change', $incrementId, 'order', $storeId);
                     }
                 }
             }
@@ -185,19 +187,20 @@ class OrderSaveAfter implements ObserverInterface
      */
     private function coveredByEventSms(\Magento\Sales\Model\Order $order, array $before): ?string
     {
+        $config = $this->config->forStore($order->getStoreId());
         $state = (string) $order->getState();
         if ($state === \Magento\Sales\Model\Order::STATE_CANCELED
             && $before['state'] !== $state
-            && $this->config->isIntegrationEnabled('order_cancelled')
+            && $config->isIntegrationEnabled('order_cancelled')
         ) {
             return 'order_cancelled';
         }
         if ((float) $order->getTotalRefunded() > $before['total_refunded']
-            && $this->config->isIntegrationEnabled('order_refunded')
+            && $config->isIntegrationEnabled('order_refunded')
         ) {
             return 'order_refunded';
         }
-        if ($this->config->isIntegrationEnabled('order_shipped')) {
+        if ($config->isIntegrationEnabled('order_shipped')) {
             $shipped = 0.0;
             foreach ($order->getAllItems() as $item) {
                 $shipped += (float) $item->getQtyShipped();
@@ -207,7 +210,7 @@ class OrderSaveAfter implements ObserverInterface
             }
         }
         if ((float) $order->getTotalInvoiced() > $before['total_invoiced']
-            && $this->config->isIntegrationEnabled('order_invoiced')
+            && $config->isIntegrationEnabled('order_invoiced')
         ) {
             return 'order_invoiced';
         }

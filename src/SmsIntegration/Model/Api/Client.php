@@ -7,7 +7,7 @@
  * Base URL: https://www.kwtsms.com/API/
  *
  * send() auto-chunks at 200 recipients with 500ms delay between chunks.
- * Max message length: 7 pages (1120 chars English, 490 chars Arabic).
+ * Max message length: 7 pages (1071 chars English, 469 chars Arabic).
  *
  * @see \KwtSms\SmsIntegration\Model\Config
  */
@@ -29,6 +29,10 @@ class Client
 
     /** Delay between batch API calls in microseconds (0.5 seconds). */
     private const BATCH_DELAY_US = 500000;
+
+    /** Seconds to wait for the gateway, so a slow answer does not hold the page that saves the order. */
+    private const TIMEOUT = 15;
+    private const CONNECT_TIMEOUT = 5;
 
     /** Max SMS pages: 7 parts, 1071 chars English, 469 chars Arabic (ERR012 at 8+). */
     public const MAX_PAGES = 7;
@@ -82,11 +86,11 @@ class Client
      * Get approved sender IDs.
      * Returns: {result, senderid: [...]}
      */
-    public function getSenderIds(): array
+    public function getSenderIds(?string $username = null, ?string $password = null): array
     {
         return $this->doRequest('senderid', [
-            'username' => $this->config->getApiUsername(),
-            'password' => $this->config->getApiPassword(),
+            'username' => $username ?? $this->config->getApiUsername(),
+            'password' => $password ?? $this->config->getApiPassword(),
         ]);
     }
 
@@ -94,11 +98,11 @@ class Client
      * Get active coverage country prefixes.
      * Returns: {result, prefixes: [...]}
      */
-    public function getCoverage(): array
+    public function getCoverage(?string $username = null, ?string $password = null): array
     {
         return $this->doRequest('coverage', [
-            'username' => $this->config->getApiUsername(),
-            'password' => $this->config->getApiPassword(),
+            'username' => $username ?? $this->config->getApiUsername(),
+            'password' => $password ?? $this->config->getApiPassword(),
         ]);
     }
 
@@ -112,10 +116,16 @@ class Client
      * @param string $mobile   Comma-separated phone numbers (already normalized)
      * @param string $message  Clean message text
      * @param bool   $testMode If true, messages queued but not delivered
+     * @param int|null $storeId Store view whose kwtSMS account is used; null = the current store
      * @return array Single-batch: direct API response. Multi-batch: aggregated result.
      */
-    public function send(string $sender, string $mobile, string $message, bool $testMode = false): array
-    {
+    public function send(
+        string $sender,
+        string $mobile,
+        string $message,
+        bool $testMode = false,
+        ?int $storeId = null
+    ): array {
         // Split mobile string into individual numbers
         $numbers = array_filter(array_map('trim', explode(',', $mobile)));
         $count = count($numbers);
@@ -126,7 +136,7 @@ class Client
 
         // Single batch: 1-200 numbers, one API call
         if ($count <= self::BATCH_SIZE) {
-            return $this->sendBatch($sender, implode(',', $numbers), $message, $testMode);
+            return $this->sendBatch($sender, implode(',', $numbers), $message, $testMode, $storeId);
         }
 
         // Multi-batch: 200+ numbers, chunk and send with delay
@@ -148,7 +158,7 @@ class Client
             }
 
             try {
-                $response = $this->sendBatch($sender, implode(',', $chunk), $message, $testMode);
+                $response = $this->sendBatch($sender, implode(',', $chunk), $message, $testMode, $storeId);
 
                 if (isset($response['result']) && $response['result'] === 'OK') {
                     $aggregated['numbers'] += (int) ($response['numbers'] ?? count($chunk));
@@ -199,11 +209,17 @@ class Client
     /**
      * Send one batch (up to 200 numbers) to the /send/ endpoint.
      */
-    private function sendBatch(string $sender, string $mobile, string $message, bool $testMode): array
-    {
+    private function sendBatch(
+        string $sender,
+        string $mobile,
+        string $message,
+        bool $testMode,
+        ?int $storeId
+    ): array {
+        $config = $this->config->forStore($storeId);
         $params = [
-            'username' => $this->config->getApiUsername(),
-            'password' => $this->config->getApiPassword(),
+            'username' => $config->getApiUsername(),
+            'password' => $config->getApiPassword(),
             'sender'   => $sender,
             'mobile'   => $mobile,
             'message'  => $message,
@@ -248,17 +264,17 @@ class Client
             $curl->addHeader('Accept', 'application/json');
             // identify the extension and its version to kwtSMS.
             $curl->addHeader('User-Agent', $this->getUserAgent());
+            $curl->setTimeout(self::TIMEOUT);
+            $curl->setOption(CURLOPT_CONNECTTIMEOUT, self::CONNECT_TIMEOUT);
             $curl->post($url, json_encode($params));
 
             $responseBody = $curl->getBody();
             $httpStatus = $curl->getStatus();
 
             if ($this->config->isDebugEnabled()) {
-                $safeParams = $params;
-                unset($safeParams['password']);
                 $this->logger->debug('kwtSMS API request', [
                     'endpoint' => $endpoint,
-                    'params'   => $safeParams,
+                    'params'   => $this->forDebugLog($params),
                     'status'   => $httpStatus,
                 ]);
             }
@@ -273,7 +289,7 @@ class Client
             if ($this->config->isDebugEnabled()) {
                 $this->logger->debug('kwtSMS API response', [
                     'endpoint' => $endpoint,
-                    'response' => $decoded,
+                    'response' => $this->forDebugLog($decoded),
                 ]);
             }
 
@@ -291,5 +307,24 @@ class Client
                 $e
             );
         }
+    }
+
+    /**
+     * Copy of request or response data for the debug log: no login, no message text, phone numbers masked.
+     */
+    private function forDebugLog(array $data): array
+    {
+        unset($data['username'], $data['password']);
+        foreach ($data as $key => $value) {
+            if ($key === 'message') {
+                $data[$key] = mb_strlen((string) $value) . ' characters';
+            } elseif (is_array($value)) {
+                $data[$key] = $this->forDebugLog($value);
+            } elseif (is_string($value) && $key !== 'msg-id') {
+                $data[$key] = preg_replace('/\d(?=\d{3})(?<=\d{4})/', '*', $value);
+            }
+        }
+
+        return $data;
     }
 }

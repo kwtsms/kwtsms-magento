@@ -11,12 +11,13 @@ namespace KwtSms\SmsIntegration\Controller\Adminhtml\Template;
 
 use Magento\Backend\App\Action;
 use Magento\Backend\App\Action\Context;
+use Magento\Framework\App\Action\HttpPostActionInterface;
 use Magento\Framework\Controller\Result\Redirect;
 use KwtSms\SmsIntegration\Api\SmsTemplateRepositoryInterface;
 use Magento\Framework\Exception\NoSuchEntityException;
 use Magento\Framework\Exception\CouldNotSaveException;
 
-class Save extends Action
+class Save extends Action implements HttpPostActionInterface
 {
     /**
      * ACL resource identifier.

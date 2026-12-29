@@ -200,6 +200,8 @@ class Dashboard extends Template
      */
     public function getTodaySent(): int
     {
+        // the day starts at midnight in the store time zone; the log holds UTC
+        $start = $this->_localeDate->date()->setTime(0, 0)->setTimezone(new \DateTimeZone('UTC'));
         $collection = $this->smsLogCollectionFactory->create();
         $collection->addFieldToFilter(
             SmsLogInterface::STATUS,
@@ -207,7 +209,7 @@ class Dashboard extends Template
         );
         $collection->addFieldToFilter(
             SmsLogInterface::CREATED_AT,
-            ['gteq' => date('Y-m-d') . ' 00:00:00']
+            ['gteq' => $start->format('Y-m-d H:i:s')]
         );
         return $collection->getSize();
     }
@@ -227,7 +229,9 @@ class Dashboard extends Template
         $collection->setPageSize(1);
 
         $item = $collection->getFirstItem();
-        return $item->getSyncedAt();
+        $syncedAt = $item->getSyncedAt();
+        // stored in UTC, shown in the store time zone
+        return $syncedAt ? $this->_localeDate->date($syncedAt)->format('Y-m-d H:i') : null;
     }
 
     /**

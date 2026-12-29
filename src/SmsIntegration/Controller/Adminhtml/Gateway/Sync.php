@@ -12,20 +12,22 @@ namespace KwtSms\SmsIntegration\Controller\Adminhtml\Gateway;
 
 use Magento\Backend\App\Action;
 use Magento\Backend\App\Action\Context;
+use Magento\Framework\App\Action\HttpPostActionInterface;
 use Magento\Framework\Controller\Result\JsonFactory;
 use Magento\Framework\Controller\Result\Json;
 use KwtSms\SmsIntegration\Model\Api\Client as ApiClient;
+use KwtSms\SmsIntegration\Model\Api\ErrorCodes;
 use KwtSms\SmsIntegration\Api\Data\GatewayDataInterface;
 use KwtSms\SmsIntegration\Model\GatewayDataFactory;
 use KwtSms\SmsIntegration\Model\ResourceModel\GatewayData as GatewayDataResource;
 use KwtSms\SmsIntegration\Model\ResourceModel\GatewayData\CollectionFactory as GatewayCollectionFactory;
 
-class Sync extends Action
+class Sync extends Action implements HttpPostActionInterface
 {
     /**
      * ACL resource identifier.
      */
-    const ADMIN_RESOURCE = 'KwtSms_SmsIntegration::config';
+    const ADMIN_RESOURCE = 'KwtSms_SmsIntegration::config_kwtsms';
 
     /**
      * @var JsonFactory
@@ -88,15 +90,21 @@ class Sync extends Action
 
         try {
             $now = date('Y-m-d H:i:s');
-            $synced = [];
 
             $balanceResult = $this->apiClient->getBalance();
+            // a refused login keeps the cached balance and shows the reason
+            if (($balanceResult['result'] ?? '') !== 'OK') {
+                $code = (string) ($balanceResult['code'] ?? 'UNKNOWN');
+                return $resultJson->setData([
+                    'success' => false,
+                    'message' => $code . ': ' . __(ErrorCodes::getDescription($code)),
+                ]);
+            }
             $this->saveGatewayData(
                 GatewayDataInterface::TYPE_BALANCE,
                 json_encode($balanceResult),
                 $now
             );
-            $synced[] = 'balance';
 
             try {
                 $senderResult = $this->apiClient->getSenderIds();
@@ -109,7 +117,6 @@ class Sync extends Action
                     json_encode($senderResult['senderid'] ?? []),
                     $now
                 );
-                $synced[] = 'sender IDs';
             } catch (\Exception $e) {
                 // Non-critical
             }
@@ -125,20 +132,19 @@ class Sync extends Action
                     json_encode($coverageResult['prefixes'] ?? []),
                     $now
                 );
-                $synced[] = 'coverage';
             } catch (\Exception $e) {
                 // Non-critical
             }
 
             return $resultJson->setData([
                 'success' => true,
-                'message' => 'Synced: ' . implode(', ', $synced) . '.',
+                'message' => __('Synced.'),
                 'synced_at' => $now,
             ]);
         } catch (\Exception $e) {
             return $resultJson->setData([
                 'success' => false,
-                'message' => $e->getMessage(),
+                'message' => __('Could not reach kwtSMS. Try again in a minute.'),
             ]);
         }
     }

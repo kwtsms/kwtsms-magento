@@ -78,20 +78,18 @@ class CreditmemoSaveAfter implements ObserverInterface
     public function execute(Observer $observer): void
     {
         try {
-            if (!$this->config->isEnabled()) {
-                return;
-            }
-
-            if (!$this->config->isIntegrationEnabled('order_refunded')) {
-                return;
-            }
-
             $creditmemo = $observer->getEvent()->getCreditmemo();
             if ($creditmemo === null) {
                 return;
             }
 
             $order = $creditmemo->getOrder();
+            $storeId = (int) $order->getStoreId();
+            $config = $this->config->forStore($storeId);
+            if (!$config->isEnabled() || !$config->isIntegrationEnabled('order_refunded')) {
+                return;
+            }
+
             $phone = $order->getBillingAddress()?->getTelephone();
             if (!$phone) {
                 return;
@@ -113,7 +111,8 @@ class CreditmemoSaveAfter implements ObserverInterface
                     $message,
                     'order_refunded',
                     $order->getIncrementId(),
-                    'order'
+                    'order',
+                    $storeId
                 );
             }
         } catch (\Throwable $e) {

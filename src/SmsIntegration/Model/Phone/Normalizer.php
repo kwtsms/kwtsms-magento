@@ -48,6 +48,9 @@ class Normalizer
         // Convert Arabic-Indic and Extended Arabic-Indic digits to ASCII
         $phone = $this->convertArabicDigits($phone);
 
+        // A number written with + or 00 already has its country code.
+        $international = (bool) preg_match('/^[^0-9]*(\+|00)/', $phone);
+
         // Strip non-digit characters
         $phone = preg_replace('/\D/', '', $phone);
 
@@ -61,7 +64,12 @@ class Normalizer
         $countryCode = $defaultCountryCode ?? ($this->config !== null ? $this->config->getDefaultCountryCode() : '965');
 
         // If number is short (local), prepend default country code
-        if (strlen($phone) <= 9 && !$this->startsWith($phone, $countryCode)) {
+        // A local number can start with the same digits as the code (96512345).
+        if (
+            !$international
+            && strlen($phone) <= 9
+            && (!$this->startsWith($phone, $countryCode) || !$this->validatePhoneFormat($phone)->isValid())
+        ) {
             $phone = $countryCode . $phone;
         }
 

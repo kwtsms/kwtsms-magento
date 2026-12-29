@@ -44,6 +44,12 @@
         <index referenceId="KWTSMS_SMS_LOG_MSG_ID" indexType="btree">
             <column name="msg_id"/>
         </index>
+        <!-- the search box of the log page reads these columns -->
+        <index referenceId="KWTSMS_SMS_LOG_RECIPIENT_MESSAGE_ERROR_CODE" indexType="fulltext">
+            <column name="recipient"/>
+            <column name="message"/>
+            <column name="error_code"/>
+        </index>
     </table>
 
     <!-- SMS Templates: per-event message templates with EN/AR -->

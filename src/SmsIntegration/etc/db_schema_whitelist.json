@@ -19,7 +19,8 @@
             "KWTSMS_SMS_LOG_STATUS": true,
             "KWTSMS_SMS_LOG_EVENT_TYPE": true,
             "KWTSMS_SMS_LOG_CREATED_AT": true,
-            "KWTSMS_SMS_LOG_MSG_ID": true
+            "KWTSMS_SMS_LOG_MSG_ID": true,
+            "KWTSMS_SMS_LOG_RECIPIENT_MESSAGE_ERROR_CODE": true
         },
         "constraint": {
             "PRIMARY": true

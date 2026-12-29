@@ -46,9 +46,11 @@ class Edit extends Template
     /**
      * Get the template being edited.
      *
+     * Not named getTemplate(): the parent block uses that name for the path of its .phtml file.
+     *
      * @return SmsTemplateInterface|null
      */
-    public function getTemplate(): ?SmsTemplateInterface
+    public function getSmsTemplate(): ?SmsTemplateInterface
     {
         if ($this->loadedTemplate === false) {
             $id = (int) $this->getRequest()->getParam('id');
@@ -93,7 +95,7 @@ class Edit extends Template
      */
     public function getAvailablePlaceholders(): array
     {
-        $template = $this->getTemplate();
+        $template = $this->getSmsTemplate();
         if ($template === null) {
             return [];
         }

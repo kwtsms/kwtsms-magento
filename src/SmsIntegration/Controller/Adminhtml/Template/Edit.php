@@ -11,13 +11,14 @@ namespace KwtSms\SmsIntegration\Controller\Adminhtml\Template;
 
 use Magento\Backend\App\Action;
 use Magento\Backend\App\Action\Context;
+use Magento\Framework\App\Action\HttpGetActionInterface;
 use Magento\Framework\View\Result\PageFactory;
 use Magento\Framework\View\Result\Page;
 use Magento\Framework\Controller\Result\Redirect;
 use KwtSms\SmsIntegration\Api\SmsTemplateRepositoryInterface;
 use Magento\Framework\Exception\NoSuchEntityException;
 
-class Edit extends Action
+class Edit extends Action implements HttpGetActionInterface
 {
     /**
      * ACL resource identifier.
