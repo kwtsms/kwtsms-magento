@@ -13,6 +13,7 @@
 declare(strict_types=1);
 
 use KwtSms\SmsIntegration\Model\SmsQueue;
+use KwtSms\SmsIntegration\Model\SmsSender;
 use Magento\Framework\App\Bootstrap;
 
 require getcwd() . '/app/bootstrap.php';
@@ -49,10 +50,34 @@ $recorder = new class extends SmsQueue {
         $this->events[] = $eventType;
     }
 };
+// The low stock job is a cron job and sends without the queue: its sender writes to the same recorder.
+$sender = new class($recorder) extends SmsSender {
+    /** @var SmsQueue */
+    private SmsQueue $recorder;
+
+    public function __construct(SmsQueue $recorder)
+    {
+        $this->recorder = $recorder;
+    }
+
+    public function send(
+        string|array $recipients,
+        string $message,
+        string $eventType,
+        ?string $relatedEntityId = null,
+        ?string $relatedEntityType = null,
+        ?int $storeId = null,
+        ?int $timeout = null
+    ): array {
+        $this->recorder->send(implode(',', (array) $recipients), $message, $eventType, null, null, $storeId);
+        return ['success' => true, 'sent' => 1, 'failed' => 0, 'error' => null];
+    }
+};
 // the production ObjectManager has no addSharedInstance(); put the recorder into its shared
 // instance list directly, so observers built after this line receive it.
-\Closure::bind(function () use ($recorder) {
+\Closure::bind(function () use ($recorder, $sender) {
     $this->_sharedInstances[SmsQueue::class] = $recorder;
+    $this->_sharedInstances[SmsSender::class] = $sender;
 }, $om, get_class($om))();
 
 function setFlag($om, string $path, string $value): void
