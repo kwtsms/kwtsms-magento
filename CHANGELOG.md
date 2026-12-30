@@ -13,6 +13,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Old SMS log entries are deleted every day, as the setting says. Before, this ran once a week.
 - Bug fixes.
 
 ## [1.2.0] - 2026-12-29

@@ -15,7 +15,7 @@
             <schedule>0 8 * * *</schedule>
         </job>
         <job name="kwtsms_clean_logs" instance="KwtSms\SmsIntegration\Cron\CleanOldLogs" method="execute">
-            <schedule>0 2 * * 0</schedule>
+            <schedule>0 2 * * *</schedule>
         </job>
     </group>
 </config>
