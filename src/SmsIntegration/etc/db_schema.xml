@@ -27,6 +27,7 @@
         <column xsi:type="varchar" name="related_entity_id" nullable="true" length="50" comment="Order ID, customer ID, etc."/>
         <column xsi:type="varchar" name="related_entity_type" nullable="true" length="30" comment="order|customer|shipment|etc."/>
         <column xsi:type="smallint" name="test_mode" unsigned="true" nullable="false" default="0" comment="1 if sent in test mode"/>
+        <column xsi:type="smallint" name="store_id" unsigned="true" nullable="true" comment="Store view whose settings are used"/>
         <column xsi:type="timestamp" name="created_at" nullable="false" default="CURRENT_TIMESTAMP" comment="Send timestamp"/>
 
         <constraint xsi:type="primary" referenceId="PRIMARY">

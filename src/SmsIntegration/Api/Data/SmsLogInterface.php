@@ -34,6 +34,7 @@ interface SmsLogInterface
     const RELATED_ENTITY_ID = 'related_entity_id';
     const RELATED_ENTITY_TYPE = 'related_entity_type';
     const TEST_MODE = 'test_mode';
+    const STORE_ID = 'store_id';
     const CREATED_AT = 'created_at';
 
     /**

@@ -8,6 +8,9 @@
 <config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
         xsi:noNamespaceSchemaLocation="urn:magento:module:Magento_Cron:etc/crontab.xsd">
     <group id="default">
+        <job name="kwtsms_send_queue" instance="KwtSms\SmsIntegration\Cron\SendQueue" method="execute">
+            <schedule>* * * * *</schedule>
+        </job>
         <job name="kwtsms_sync_gateway" instance="KwtSms\SmsIntegration\Cron\SyncGatewayData" method="execute">
             <schedule>0 3 * * *</schedule>
         </job>

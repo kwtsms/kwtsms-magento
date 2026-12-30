@@ -13,6 +13,7 @@
             "related_entity_id": true,
             "related_entity_type": true,
             "test_mode": true,
+            "store_id": true,
             "created_at": true
         },
         "index": {

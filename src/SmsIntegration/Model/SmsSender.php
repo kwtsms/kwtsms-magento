@@ -41,6 +41,11 @@ class SmsSender
     private GatewayDataResource $gatewayDataResource;
     private LoggerInterface $logger;
 
+    /**
+     * @var bool
+     */
+    private bool $logged = false;
+
     public function __construct(
         Config $config,
         Normalizer $normalizer,
@@ -62,6 +67,16 @@ class SmsSender
     }
 
     /**
+     * Did the last send() write a row to the SMS log?
+     *
+     * @return bool
+     */
+    public function wasLogged(): bool
+    {
+        return $this->logged;
+    }
+
+    /**
      * Send SMS to one or many recipients.
      *
      * @param string|array $recipients  Single phone or array of phones
@@ -70,7 +85,9 @@ class SmsSender
      * @param string|null  $relatedEntityId   Order ID, customer ID, etc.
      * @param string|null  $relatedEntityType 'order', 'customer', etc.
      * @param int|null     $storeId           Store view whose settings are used; null = the current store
-     * @return array{success:bool, sent:int, failed:int, skipped:int, invalid:int, error:?string, msg_ids:string[]}
+     * @param int|null     $timeout           Time limit of one API call in seconds; null = the normal limit
+     * @return array{success:bool, sent:int, failed:int, skipped:int, invalid:int, error:?string, msg_ids:string[],
+     *               no_answer:bool} no_answer = the gateway did not answer, the SMS may have been accepted
      */
     public function send(
         string|array $recipients,
@@ -78,8 +95,10 @@ class SmsSender
         string $eventType,
         ?string $relatedEntityId = null,
         ?string $relatedEntityType = null,
-        ?int $storeId = null
+        ?int $storeId = null,
+        ?int $timeout = null
     ): array {
+        $this->logged = false;
         $config = $this->config->forStore($storeId);
         $result = [
             'success' => false,
@@ -89,6 +108,7 @@ class SmsSender
             'invalid' => 0,
             'error'   => null,
             'msg_ids' => [],
+            'no_answer' => false,
         ];
 
         // ---- 1. Pre-flight ----
@@ -195,7 +215,8 @@ class SmsSender
 
         // ---- 5. Balance check (once, from cache; refreshes if > 24h stale) ----
 
-        $balance = $this->getAvailableBalance();
+        // a shopper waits for a send with a time limit: no second call for the balance
+        $balance = $this->getAvailableBalance($timeout === null);
         if ($balance !== null && $balance <= 0) {
             $result['error'] = 'Account balance is zero. Recharge at kwtsms.com before sending.';
             $this->logger->warning('kwtSMS: ' . $result['error']);
@@ -215,7 +236,9 @@ class SmsSender
         $mobileParam = implode(',', $validNumbers);
 
         try {
-            $response = $this->apiClient->send($senderId, $mobileParam, $cleanMessage, $testMode, $storeId);
+            $response = $timeout === null
+                ? $this->apiClient->send($senderId, $mobileParam, $cleanMessage, $testMode, $storeId)
+                : $this->apiClient->send($senderId, $mobileParam, $cleanMessage, $testMode, $storeId, $timeout);
 
             $isOk = isset($response['result']) && in_array($response['result'], ['OK', 'PARTIAL'], true);
 
@@ -269,11 +292,14 @@ class SmsSender
             }
         } catch (\Exception $e) {
             $result['failed'] = count($validNumbers);
-            $result['error'] = 'System error: ' . $e->getMessage();
+            // the client wraps a connection error, so "previous" is set only when no answer came
+            $result['no_answer'] = $e->getPrevious() !== null;
+            $result['error'] = ($result['no_answer'] ? 'No answer, the SMS may have been sent. ' : 'System error: ')
+                . $e->getMessage();
             $this->logger->error('kwtSMS: Send failed', ['message' => $e->getMessage()]);
             $this->saveLog(
                 $mobileParam, $cleanMessage, $eventType, SmsLogInterface::STATUS_FAILED,
-                null, null, 'System error: ' . $e->getMessage(),
+                null, null, $result['error'],
                 $relatedEntityId, $relatedEntityType, $testMode
             );
         }
@@ -290,7 +316,7 @@ class SmsSender
      * Get available balance from local cache.
      * If cache is null or older than 24 hours, refreshes from /balance/ API.
      */
-    private function getAvailableBalance(): ?float
+    private function getAvailableBalance(bool $refresh): ?float
     {
         $raw = $this->getGatewayValue(GatewayDataInterface::TYPE_BALANCE);
         $syncedAt = $this->getGatewaySyncedAt(GatewayDataInterface::TYPE_BALANCE);
@@ -299,7 +325,7 @@ class SmsSender
             || ($syncedAt === null)
             || (strtotime($syncedAt) < strtotime('-24 hours'));
 
-        if ($isStale) {
+        if ($isStale && $refresh) {
             $fresh = $this->refreshBalanceFromApi();
             if ($fresh !== null) {
                 return $fresh;
@@ -386,6 +412,7 @@ class SmsSender
                 $smsLog->setApiResponse($apiResponse);
             }
             $this->smsLogRepository->save($smsLog);
+            $this->logged = true;
         } catch (\Exception $e) {
             $this->logger->error('kwtSMS: Failed to save log', ['message' => $e->getMessage()]);
         }

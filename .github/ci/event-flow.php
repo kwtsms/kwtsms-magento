@@ -3,7 +3,7 @@
  * FILE:      .github/ci/event-flow.php
  * AUTHOR:    M Alhassoun
  * WHAT:      Places real orders on a fresh Magento install and runs the real invoice, shipment, hold and cancel
- *            services, with SmsSender replaced by a recorder. Checks which SMS events the module asks to send for
+ *            services, with SmsQueue replaced by a recorder. Checks which SMS events the module asks to send for
  *            each step: exactly one per customer-visible change, never a second status SMS.
  * WHY:       Unit tests cannot see which observers Magento fires together; 1.1.x sent two SMS on cancel and ship.
  * USAGE:     php .github/ci/event-flow.php   (from the Magento root; run by magento-install.yml). Exit 1 on mismatch.
@@ -12,7 +12,7 @@
  */
 declare(strict_types=1);
 
-use KwtSms\SmsIntegration\Model\SmsSender;
+use KwtSms\SmsIntegration\Model\SmsQueue;
 use Magento\Framework\App\Bootstrap;
 
 require getcwd() . '/app/bootstrap.php';
@@ -25,8 +25,8 @@ $writer = $om->get(\Magento\Framework\App\Config\Storage\WriterInterface::class)
 $writer->save('kwtsms/general/enabled', '1');
 $om->get(\Magento\Framework\App\Config\ReinitableConfigInterface::class)->reinit();
 
-// Recorder: same type as SmsSender, so every observer gets it; it never reaches the gateway.
-$recorder = new class extends SmsSender {
+// Recorder: same type as SmsQueue, so every observer gets it; it never reaches the gateway.
+$recorder = new class extends SmsQueue {
     /** @var string[] */
     public array $events = [];
 
@@ -38,22 +38,21 @@ $recorder = new class extends SmsSender {
     }
 
     public function send(
-        string|array $recipients,
+        string $recipient,
         string $message,
         string $eventType,
         ?string $relatedEntityId = null,
         ?string $relatedEntityType = null,
         ?int $storeId = null
-    ): array {
+    ): void {
         $this->stores[] = $storeId;
         $this->events[] = $eventType;
-        return ['success' => true, 'sent' => 1, 'failed' => 0, 'skipped' => 0, 'invalid' => [], 'error' => null];
     }
 };
 // the production ObjectManager has no addSharedInstance(); put the recorder into its shared
 // instance list directly, so observers built after this line receive it.
 \Closure::bind(function () use ($recorder) {
-    $this->_sharedInstances[SmsSender::class] = $recorder;
+    $this->_sharedInstances[SmsQueue::class] = $recorder;
 }, $om, get_class($om))();
 
 function setFlag($om, string $path, string $value): void
