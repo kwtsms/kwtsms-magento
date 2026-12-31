@@ -128,7 +128,6 @@
 "API is disabled on this account. Enable it at kwtsms.com > Account > API.","API غير مفعل في هذا الحساب. فعله من kwtsms.com > الحساب > API."
 "Wrong API username or password. They are not your account mobile number and password.","اسم المستخدم أو كلمة السر لبوابة الإرسال غير صحيحة. هما ليسا رقم جوال الحساب وكلمة مروره."
 "This account does not have API access. Contact kwtSMS support to enable it.","هذا الحساب لا يملك صلاحية API. تواصل مع دعم kwtSMS لتفعيلها."
-"kwtSMS did not accept the request. Contact kwtSMS support.","لم تقبل kwtSMS الطلب. تواصل مع دعم kwtSMS."
 "Your IP address is not in the API whitelist. Add it at kwtsms.com > Account > API > IP Lockdown, or disable IP lockdown.","عنوان IP الخاص بك ليس في القائمة المسموح بها. أضفه من kwtsms.com > الحساب > API، أو أوقف تقييد IP."
 "Username and password are required.","اسم المستخدم وكلمة السر مطلوبان."
 "kwtSMS Help","مساعدة kwtSMS"

@@ -11,6 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Order SMS are sent by the Magento cron job, within about one minute. The checkout no longer waits for the SMS. When cron does not run, the SMS is sent at once, as before.
 - A notice shows on all admin pages when kwtSMS refuses the saved API username or API password.
+- The texts of the kwtSMS error codes match the API documentation.
 
 ### Fixed
 

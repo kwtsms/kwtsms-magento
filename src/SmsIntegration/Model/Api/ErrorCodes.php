@@ -21,9 +21,8 @@ class ErrorCodes
         'ERR002' => 'A required parameter is missing. Check that username, password, sender, mobile, and message are all provided.',
         'ERR003' => 'Wrong API username or password. They are not your account mobile number and password.',
         'ERR004' => 'This account does not have API access. Contact kwtSMS support to enable it.',
-        'ERR005' => 'kwtSMS did not accept the request. Contact kwtSMS support.',
         'ERR006' => 'No valid phone numbers. Make sure each number includes the country code (e.g., 965XXXXXXXX for Kuwait, not XXXXXXXX).',
-        'ERR007' => 'Too many numbers in a single request (maximum 200). Split into smaller batches.',
+        'ERR007' => 'Too many numbers in a single request (maximum 500). Split into smaller batches.',
         'ERR008' => 'This sender ID is banned or not found. Sender IDs are case sensitive ("Kuwait" is not the same as "KUWAIT"). Check your registered sender IDs at kwtsms.com.',
         'ERR009' => 'Message is empty. Provide a non-empty message text.',
         'ERR010' => 'Account balance is zero. Recharge credits at kwtsms.com.',
@@ -45,10 +44,10 @@ class ErrorCodes
         'ERR031' => 'Message rejected: bad language detected.',
         'ERR032' => 'Message rejected: spam detected.',
         'ERR033' => 'No active coverage found. Contact kwtSMS support.',
-        'ERR034' => 'kwtSMS did not accept the request. Contact kwtSMS support.',
         'ERR035' => 'Daily international SMS limit reached.',
         'ERR036' => 'Emoji are not supported.',
-        'ERR037' => 'HTTPS required. Use https://www.kwtsms.com/API/ (HTTPS). Plain http is refused from 2027-01-01.',
+        'ERR037' => 'HTTPS required. Use https://www.kwtsms.com/API/ (HTTPS). Plain http is refused.',
+        'ERR038' => 'The number does not accept SMS from kwtSMS. Nothing was charged. Do not send to this number again.',
     ];
 
     /**
