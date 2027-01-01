@@ -128,7 +128,6 @@
 "API is disabled on this account. Enable it at kwtsms.com > Account > API.","API is disabled on this account. Enable it at kwtsms.com > Account > API."
 "Wrong API username or password. They are not your account mobile number and password.","Wrong API username or password. They are not your account mobile number and password."
 "This account does not have API access. Contact kwtSMS support to enable it.","This account does not have API access. Contact kwtSMS support to enable it."
-"This account is blocked. Contact kwtSMS support.","This account is blocked. Contact kwtSMS support."
 "Your IP address is not in the API whitelist. Add it at kwtsms.com > Account > API > IP Lockdown, or disable IP lockdown.","Your IP address is not in the API whitelist. Add it at kwtsms.com > Account > API > IP Lockdown, or disable IP lockdown."
 "Username and password are required.","Username and password are required."
 "kwtSMS Help","kwtSMS Help"
@@ -232,3 +231,5 @@
 "Both","Both"
 "Last Updated","Last Updated"
 "Action","Action"
+"kwtSMS refused the saved API username or API password. No SMS is sent. Enter them again in the settings, click Login, then Save Config.","kwtSMS refused the saved API username or API password. No SMS is sent. Enter them again in the settings, click Login, then Save Config."
+"kwtSMS settings","kwtSMS settings"

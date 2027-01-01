@@ -135,7 +135,13 @@ class ClientSendTest extends TestCase
         // Client now also takes PackageInfo (User-Agent version).
         $packageInfo = $this->createMock(\Magento\Framework\Module\PackageInfo::class);
         $packageInfo->method('getVersion')->willReturn('test');
-        $this->client = new Client($config, $curlFactory, $logger, $packageInfo);
+        $this->client = new Client(
+            $config,
+            $curlFactory,
+            $logger,
+            $packageInfo,
+            $this->createMock(\KwtSms\SmsIntegration\Model\LoginState::class)
+        );
     }
 
     // ---- Client::send() single number ----

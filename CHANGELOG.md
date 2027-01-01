@@ -5,6 +5,23 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.3.0] - 2027-01-11
+
+### Changed
+
+- Order SMS are sent by the Magento cron job, within about one minute. The checkout no longer waits for the SMS. When cron does not run, the SMS is sent at once, as before.
+- New limits. The SMS log shows an SMS that was not sent as Skipped, with the reason:
+  - One customer number gets at most 10 SMS in one hour, so that nobody can use up your credits. Admin alerts are not counted.
+  - An SMS that waited in the queue for more than one hour is not sent, because its news is old.
+  - When cron does not run and kwtSMS does not answer, the next SMS of the same page request are not sent, so that the shopper does not wait again.
+- A notice shows on all admin pages when kwtSMS refuses the saved API username or API password.
+- The texts of the kwtSMS error codes match the API documentation.
+- Old SMS log entries are deleted every day.
+
+### Fixed
+
+- Bug fixes.
+
 ## [1.2.0] - 2026-12-29
 
 ### Changed

@@ -7,7 +7,7 @@
  * from the default billing address) and an admin alert to all configured
  * admin phone numbers.
  *
- * @see \KwtSms\SmsIntegration\Model\SmsSender
+ * @see \KwtSms\SmsIntegration\Model\SmsQueue
  * @see \KwtSms\SmsIntegration\Model\TemplateProcessor
  */
 declare(strict_types=1);
@@ -15,7 +15,7 @@ declare(strict_types=1);
 namespace KwtSms\SmsIntegration\Observer;
 
 use KwtSms\SmsIntegration\Model\Config;
-use KwtSms\SmsIntegration\Model\SmsSender;
+use KwtSms\SmsIntegration\Model\SmsQueue;
 use KwtSms\SmsIntegration\Model\TemplateProcessor;
 use KwtSms\SmsIntegration\Model\TemplateVariables\CustomerVariables;
 use Magento\Customer\Api\AddressRepositoryInterface;
@@ -32,9 +32,9 @@ class CustomerRegisterSuccess implements ObserverInterface
     private Config $config;
 
     /**
-     * @var SmsSender
+     * @var SmsQueue
      */
-    private SmsSender $smsSender;
+    private SmsQueue $smsQueue;
 
     /**
      * @var TemplateProcessor
@@ -63,7 +63,7 @@ class CustomerRegisterSuccess implements ObserverInterface
 
     /**
      * @param Config $config
-     * @param SmsSender $smsSender
+     * @param SmsQueue $smsQueue
      * @param TemplateProcessor $templateProcessor
      * @param CustomerVariables $customerVariables
      * @param AddressRepositoryInterface $addressRepository
@@ -72,7 +72,7 @@ class CustomerRegisterSuccess implements ObserverInterface
      */
     public function __construct(
         Config $config,
-        SmsSender $smsSender,
+        SmsQueue $smsQueue,
         TemplateProcessor $templateProcessor,
         CustomerVariables $customerVariables,
         AddressRepositoryInterface $addressRepository,
@@ -80,7 +80,7 @@ class CustomerRegisterSuccess implements ObserverInterface
         LoggerInterface $logger
     ) {
         $this->config = $config;
-        $this->smsSender = $smsSender;
+        $this->smsQueue = $smsQueue;
         $this->templateProcessor = $templateProcessor;
         $this->customerVariables = $customerVariables;
         $this->addressRepository = $addressRepository;
@@ -117,7 +117,7 @@ class CustomerRegisterSuccess implements ObserverInterface
                     $storeLocale = $this->getStoreLocale();
                     $message = $this->templateProcessor->render('customer_welcome', $variables, $storeLocale);
                     if ($message !== null) {
-                        $this->smsSender->send(
+                        $this->smsQueue->send(
                             $phone,
                             $message,
                             'customer_welcome',
@@ -134,7 +134,7 @@ class CustomerRegisterSuccess implements ObserverInterface
                 foreach ($adminPhones as $adminPhone) {
                     $message = $this->templateProcessor->render('admin_new_customer', $variables);
                     if ($message !== null) {
-                        $this->smsSender->send(
+                        $this->smsQueue->send(
                             $adminPhone,
                             $message,
                             'admin_new_customer',

@@ -45,7 +45,7 @@ class InsertDefaultTemplates implements DataPatchInterface
                 'event_type' => 'order_status_change',
                 'name' => 'Order Status Update',
                 'message_en' => 'Your order #{{order_id}} status has been updated to: {{order_status}}.',
-                'message_ar' => 'تم تحديث حالة طلبك #{{order_id}} الى: {{order_status}}.',
+                'message_ar' => 'تم تحديث حالة طلبك #{{order_id}} إلى: {{order_status}}.',
                 'is_active' => 1,
                 'recipient_type' => 'customer',
             ],

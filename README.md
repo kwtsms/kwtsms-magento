@@ -67,12 +67,25 @@ bin/magento cache:flush
 ## Setup
 
 1. Go to **Stores > Configuration > kwtSMS > Gateway Settings**.
-2. Enter the API username and password of your kwtSMS account (not your mobile number) and click **Test Connection**.
+2. Enter the API username and password of your kwtSMS account (not your mobile number) and click **Login**.
 3. Choose your Sender ID, keep test mode on for a first try, and enable the module.
 4. Place a test order, check the SMS log, then turn test mode off.
 
 Test mode messages are not delivered, but their credits are held until you delete them from the Sending Queue in your
 kwtSMS account.
+
+## When an SMS is not sent
+
+Magento cron sends the order SMS within about one minute. When cron does not run, the SMS is sent at once. In three
+cases the module does not send an SMS. The SMS log shows it as **Skipped**, with the reason:
+
+| Case | Reason for the limit |
+|---|---|
+| The customer number got 10 SMS in the last hour. Admin alerts are not counted. | Nobody can use up your credits with many orders. |
+| The SMS waited in the queue for more than one hour, for example because cron stopped. | The news in it is old. |
+| Cron does not run, and kwtSMS did not answer the SMS before it in the same page request. | The shopper does not wait a second time. |
+
+A skipped SMS is not sent later.
 
 ## Arabic
 

@@ -7,7 +7,7 @@
  * Base URL: https://www.kwtsms.com/API/
  *
  * send() auto-chunks at 200 recipients with 500ms delay between chunks.
- * Max message length: 7 pages (1071 chars English, 469 chars Arabic).
+ * Max message length: 7 SMS parts (1071 chars English, 469 chars Arabic).
  *
  * @see \KwtSms\SmsIntegration\Model\Config
  */
@@ -16,6 +16,7 @@ declare(strict_types=1);
 namespace KwtSms\SmsIntegration\Model\Api;
 
 use KwtSms\SmsIntegration\Model\Config;
+use KwtSms\SmsIntegration\Model\LoginState;
 use Magento\Framework\HTTP\Client\CurlFactory;
 use Magento\Framework\Module\PackageInfo;
 use Psr\Log\LoggerInterface;
@@ -34,13 +35,14 @@ class Client
     private const TIMEOUT = 15;
     private const CONNECT_TIMEOUT = 5;
 
-    /** Max SMS pages: 7 parts, 1071 chars English, 469 chars Arabic (ERR012 at 8+). */
+    /** Max SMS parts: 7, 1071 chars English, 469 chars Arabic (ERR012 at 8+). */
     public const MAX_PAGES = 7;
 
     private Config $config;
     private CurlFactory $curlFactory;
     private LoggerInterface $logger;
     private PackageInfo $packageInfo;
+    private LoginState $loginState;
 
     /**
      * PackageInfo added to read the module version for the User-Agent (replaces a silenced
@@ -50,12 +52,14 @@ class Client
         Config $config,
         CurlFactory $curlFactory,
         LoggerInterface $logger,
-        PackageInfo $packageInfo
+        PackageInfo $packageInfo,
+        LoginState $loginState
     ) {
         $this->config = $config;
         $this->curlFactory = $curlFactory;
         $this->logger = $logger;
         $this->packageInfo = $packageInfo;
+        $this->loginState = $loginState;
     }
 
     /**
@@ -64,10 +68,14 @@ class Client
      */
     public function testConnection(string $username, string $password): array
     {
-        return $this->doRequest('balance', [
-            'username' => $username,
-            'password' => $password,
-        ]);
+        $params = ['username' => $username, 'password' => $password];
+
+        // A login that is typed but not saved says nothing about the saved one
+        return $this->doRequest(
+            'balance',
+            $params,
+            $username === $this->config->getApiUsername() && $password === $this->config->getApiPassword()
+        );
     }
 
     /**
@@ -79,7 +87,7 @@ class Client
         return $this->doRequest('balance', [
             'username' => $this->config->getApiUsername(),
             'password' => $this->config->getApiPassword(),
-        ]);
+        ], true);
     }
 
     /**
@@ -124,7 +132,8 @@ class Client
         string $mobile,
         string $message,
         bool $testMode = false,
-        ?int $storeId = null
+        ?int $storeId = null,
+        int $timeout = self::TIMEOUT
     ): array {
         // Split mobile string into individual numbers
         $numbers = array_filter(array_map('trim', explode(',', $mobile)));
@@ -136,7 +145,7 @@ class Client
 
         // Single batch: 1-200 numbers, one API call
         if ($count <= self::BATCH_SIZE) {
-            return $this->sendBatch($sender, implode(',', $numbers), $message, $testMode, $storeId);
+            return $this->sendBatch($sender, implode(',', $numbers), $message, $testMode, $storeId, $timeout);
         }
 
         // Multi-batch: 200+ numbers, chunk and send with delay
@@ -158,7 +167,7 @@ class Client
             }
 
             try {
-                $response = $this->sendBatch($sender, implode(',', $chunk), $message, $testMode, $storeId);
+                $response = $this->sendBatch($sender, implode(',', $chunk), $message, $testMode, $storeId, $timeout);
 
                 if (isset($response['result']) && $response['result'] === 'OK') {
                     $aggregated['numbers'] += (int) ($response['numbers'] ?? count($chunk));
@@ -214,7 +223,8 @@ class Client
         string $mobile,
         string $message,
         bool $testMode,
-        ?int $storeId
+        ?int $storeId,
+        int $timeout
     ): array {
         $config = $this->config->forStore($storeId);
         $params = [
@@ -229,7 +239,7 @@ class Client
             $params['test'] = 1;
         }
 
-        return $this->doRequest('send', $params);
+        return $this->doRequest('send', $params, true, $timeout);
     }
 
     /**
@@ -253,9 +263,19 @@ class Client
     /**
      * Execute an API request. HTTPS POST with JSON body.
      * Never logs credentials.
+     *
+     * @param string $endpoint
+     * @param array $params
+     * @param bool $savedLogin True when the call uses a saved login: a refusal then shows a notice to the admin
+     * @param int $timeout Seconds
+     * @return array
      */
-    private function doRequest(string $endpoint, array $params): array
-    {
+    private function doRequest(
+        string $endpoint,
+        array $params,
+        bool $savedLogin = false,
+        int $timeout = self::TIMEOUT
+    ): array {
         $url = self::BASE_URL . '/' . $endpoint . '/';
 
         try {
@@ -264,8 +284,8 @@ class Client
             $curl->addHeader('Accept', 'application/json');
             // identify the extension and its version to kwtSMS.
             $curl->addHeader('User-Agent', $this->getUserAgent());
-            $curl->setTimeout(self::TIMEOUT);
-            $curl->setOption(CURLOPT_CONNECTTIMEOUT, self::CONNECT_TIMEOUT);
+            $curl->setTimeout($timeout);
+            $curl->setOption(CURLOPT_CONNECTTIMEOUT, min($timeout, self::CONNECT_TIMEOUT));
             $curl->post($url, json_encode($params));
 
             $responseBody = $curl->getBody();
@@ -291,6 +311,10 @@ class Client
                     'endpoint' => $endpoint,
                     'response' => $this->forDebugLog($decoded),
                 ]);
+            }
+
+            if ($savedLogin) {
+                $this->loginState->note((string) $params['username'], $decoded);
             }
 
             return $decoded;
